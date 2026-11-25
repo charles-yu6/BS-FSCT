@@ -1,0 +1,137 @@
+[
+  {
+    "id": "sample-1",
+    "name": "套组 A",
+    "kind": "套组",
+    "channel": "Store",
+    "rsp": 1800,
+    "coupon": null,
+    "campaign": "",
+    "variants": [
+      {
+        "id": "a",
+        "name": "滋润",
+        "ratio": 0.6
+      },
+      {
+        "id": "b",
+        "name": "清爽",
+        "ratio": 0.4
+      }
+    ],
+    "components": [
+      {
+        "id": "c1",
+        "sku": "SKU-001",
+        "name": "正装 A",
+        "category": "FG",
+        "qty": 1,
+        "price": 1800,
+        "variant": "a"
+      },
+      {
+        "id": "c2",
+        "sku": "SKU-002",
+        "name": "正装 B",
+        "category": "FG",
+        "qty": 1,
+        "price": 1800,
+        "variant": "b"
+      },
+      {
+        "id": "c3",
+        "sku": "SKU-003",
+        "name": "随赠小样",
+        "category": "FOC",
+        "qty": 2,
+        "price": 10,
+        "variant": "a"
+      },
+      {
+        "id": "c4",
+        "sku": "SKU-004",
+        "name": "包装 A",
+        "category": "POSM1",
+        "qty": 1,
+        "price": 5,
+        "variant": ""
+      },
+      {
+        "id": "c5",
+        "sku": "SKU-005",
+        "name": "展示物料",
+        "category": "POSM2",
+        "qty": 1,
+        "price": 6,
+        "variant": "b"
+      }
+    ],
+    "source": ""
+  },
+  {
+    "id": "sample-2",
+    "name": "套组 B",
+    "kind": "套组",
+    "channel": "KOL",
+    "rsp": 1200,
+    "coupon": null,
+    "campaign": "",
+    "variants": [],
+    "components": [
+      {
+        "id": "c1",
+        "sku": "SKU-011",
+        "name": "示例正装 2",
+        "category": "FG",
+        "qty": 1,
+        "price": 1200,
+        "variant": ""
+      }
+    ],
+    "source": ""
+  },
+  {
+    "id": "sample-3",
+    "name": "单品 C",
+    "kind": "单品",
+    "channel": "Store",
+    "rsp": 300,
+    "coupon": null,
+    "campaign": "",
+    "variants": [],
+    "components": [
+      {
+        "id": "c1",
+        "sku": "SKU-021",
+        "name": "示例正装 3",
+        "category": "FG",
+        "qty": 1,
+        "price": 300,
+        "variant": ""
+      }
+    ],
+    "source": ""
+  },
+  {
+    "id": "sample-4",
+    "name": "套组 D",
+    "kind": "套组",
+    "channel": "Store",
+    "rsp": 800,
+    "coupon": null,
+    "campaign": "",
+    "variants": [],
+    "components": [
+      {
+        "id": "c1",
+        "sku": "SKU-031",
+        "name": "示例正装 4",
+        "category": "FG",
+        "qty": 1,
+        "price": 800,
+        "variant": ""
+      }
+    ],
+    "source": ""
+  }
+]
