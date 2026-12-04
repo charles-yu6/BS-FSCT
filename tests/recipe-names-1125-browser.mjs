@@ -103,8 +103,8 @@ try {
     await page.keyboard.press('Escape')
     await row.getByRole('button', { name: '查看机制' }).click()
     const mechanism = [archived, ...twins].find(r => r.id === plan.ref)
-    const details = page.getByRole('dialog').locator('table').first()
-    const codes = await details.locator('tbody tr:not(.wb-parent) td:nth-child(7)').allTextContents()
+    const details = page.getByRole('dialog').getByRole('table', { name: '机制组件明细' })
+    const codes = await details.locator('tbody th small').allTextContents()
     assert.deepEqual(codes, mechanism.lines.map(l => products.find(p => p.id === l.sku).omsCode))
     await page.keyboard.press('Escape')
   }

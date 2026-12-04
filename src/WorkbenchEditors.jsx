@@ -324,124 +324,72 @@ export function FrontCells({ r, channel, line, p, single }) {
   return values.map((v, i) => <td key={i}>{v ?? '—'}</td>)
 }
 
-export function RecipeFrontTable({ r, products, channel }) {
-  const lines = [...r.lines, ...(r.referenceLines || [])]
-  const provenance = lines.filter(
-    (l) =>
-      l.sourceRows?.length ||
-      l.priceByMonth ||
-      l.ttl != null ||
-      l.sourceRatio != null,
-  )
+export function RecipeReadDetails({ recipe, products, channel = recipe.channel }) {
+  const lines = recipe.referenceLines?.length
+    ? [...recipe.lines, ...recipe.referenceLines]
+    : recipe.lines
   return (
-    <>
-      <div className="wb-scroll">
-        <table>
+    <div className="recipe-reader">
+      <p className="recipe-overview">
+        {channel} · RSP {recipe.rsp ?? '未填写'} 元/套 ·{' '}
+        {lines.length} 个组件
+      </p>
+      <div
+        className="wb-scroll recipe-read-lines"
+        role="region"
+        aria-label="机制组件明细表"
+        tabIndex={0}
+      >
+        <table aria-label="机制组件明细">
           <thead>
             <tr>
-              {frontHeaders.map((h) => (
-                <th key={h}>{h}</th>
+              {[
+                '商品 / OMS',
+                'Cat',
+                '适用范围',
+                '件 / 套',
+                '源 RRP（元/件）',
+                '配套组',
+              ].map((label) => (
+                <th key={label} scope="col">
+                  {label}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            <tr className="wb-parent">
-              <FrontCells r={r} channel={channel} />
-            </tr>
-            {lines.map((l, i) => (
-              <tr key={i}>
-                <FrontCells
-                  r={r}
-                  channel={channel}
-                  line={l}
-                  p={products.find((p) => p.id === l.sku)}
-                />
-              </tr>
-            ))}
+            {lines.map((line, i) => {
+              const product = products.find(
+                (p) => p.id === line.sku,
+              )
+              return (
+                <tr key={i}>
+                  <th scope="row">
+                    {product?.shortName || line.offer || line.sku}
+                    <small>{product?.omsCode}</small>
+                  </th>
+                  <td>{line.role}</td>
+                  <td>
+                    {recipe.variants.find((v) => v.id === line.group)
+                      ?.name ||
+                      line.group ||
+                      '全部规格共用'}
+                  </td>
+                  <td>{line.qty ?? ''}</td>
+                  <td>{product?.rrp ?? ''}</td>
+                  <td>{line.pair || ''}</td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
-      {r.sourceParents?.length > 0 && (
-        <details>
-          <summary>父行与活动来源</summary>
-          <div className="wb-scroll">
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    '源表行',
-                    '名称',
-                    'Campaign',
-                    'coupon',
-                    '源规格份额（%）',
-                  ].map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {r.sourceParents.map((parent, i) => (
-                  <tr key={i}>
-                    <th>{parent.source}</th>
-                    <td>{parent.name}</td>
-                    <td>{parent.campaign}</td>
-                    <td>{parent.coupon ?? ''}</td>
-                    <td>
-                      {Object.entries(parent.shares || {})
-                        .map(([k, v]) => k + ' ' + (v ?? ''))
-                        .join(' · ')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
-      {provenance.length > 0 && (
-        <details>
-          <summary>来源行与分月参考价</summary>
-          <div className="wb-scroll">
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    '组件',
-                    '来源行',
-                    '分月价（元/件）',
-                    '源比例',
-                    '计入 TTL',
-                  ].map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {provenance.map((l, i) => (
-                  <tr key={i}>
-                    <th>
-                      {products.find((p) => p.id === l.sku)?.shortName || l.sku}
-                    </th>
-                    <td>{l.sourceRows?.join('、')}</td>
-                    <td>
-                      {Object.entries(l.priceByMonth || {})
-                        .map(([m, v]) => m + ' ' + v)
-                        .join(' · ')}
-                    </td>
-                    <td>{l.sourceRatio ?? ''}</td>
-                    <td>{l.ttl == null ? '' : l.ttl ? '是' : '否'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
-    </>
+      <RecipeShares recipe={recipe} />
+    </div>
   )
 }
 
-export function RecipeShares({ recipe }) {
+function RecipeShares({ recipe }) {
   if (!recipe.variants?.length) return null
   return (
     <details>
@@ -497,12 +445,11 @@ export function RecipeEditor({
     >
       <div className="editor-fields">
         <h3>{initial.name}</h3>
-        <RecipeFrontTable
-          r={initial}
+        <RecipeReadDetails
+          recipe={initial}
           products={products}
           channel={initial.channel === '通用' ? channel : initial.channel}
         />
-        <RecipeShares recipe={initial} />
         {related.map(({ channel: ch, row }) => (
           <button key={row.id} onClick={() => jump(ch, row, openMonth)}>
             {ch} · {row.name} · 查看分月
