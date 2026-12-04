@@ -1,0 +1,854 @@
+/* The 1125 sheets use the shared v2 workspace, finance grid, monthly grid and deck. */
+/* Sidebar shell: desktop side nav, mobile top bar + drawer. */
+.wb1125 {
+  display: flex;
+  align-items: stretch;
+  min-height: 100dvh;
+}
+.wb-side {
+  flex: none;
+  width: 216px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 12px 16px;
+  border-right: 1px solid var(--line);
+  background: var(--paper);
+  overflow-y: auto;
+}
+.side-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 10px;
+}
+.side-brand strong {
+  font: 700 15px var(--sans);
+  letter-spacing: 0.08em;
+}
+.side-brand span {
+  color: var(--muted);
+  font-size: var(--detail);
+}
+.side-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.side-group .side-label {
+  margin: 0;
+  padding: 0 10px 4px;
+  color: var(--muted);
+  font: 500 var(--label) var(--sans);
+  letter-spacing: 0.06em;
+}
+.side-group button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--muted);
+  font: 500 var(--body) var(--sans);
+}
+.side-group button:hover {
+  color: var(--text);
+  background: var(--paper);
+}
+.side-group button[aria-current='page'] {
+  color: var(--text);
+  font-weight: 650;
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.side-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+}
+.side-foot .side-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}
+.side-foot .side-backup {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: var(--detail);
+}
+.side-foot .side-backup:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.side-foot .icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.side-identity {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: var(--label);
+}
+.wb-mobilebar {
+  display: none;
+}
+.wb-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.wb-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgb(0 0 0 / 0.32);
+  cursor: default;
+}
+.wb-drawer-panel {
+  position: relative;
+  width: min(280px, 84vw);
+  height: 100%;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px 12px;
+  overflow-y: auto;
+  box-shadow: 8px 0 28px rgb(0 0 0 / 0.18);
+}
+.wb-drawer-panel > .icon-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+}
+.wb1125 main {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+}
+.wb1125 .account-sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.wb1125 .account-sheet .sheet-scroll {
+  flex: 1;
+  max-height: none;
+  min-height: 230px;
+}
+@media (min-width: 731px) {
+  .wb1125 .finance-sheet {
+    min-width: 1150px;
+  }
+}
+.wb1125 .delivery-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.wb-empty {
+  margin: 24px 0;
+  padding: 44px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.wb-empty .wb-empty-title {
+  margin: 0;
+  font-weight: 600;
+}
+.wb-empty .wb-empty-hint {
+  margin: 0 0 10px;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: var(--detail);
+}
+.wb1125 .finance-sheet .col-annual {
+  width: 7.2%;
+}
+.wb1125 .finance-sheet .col-rsp {
+  width: 64px;
+}
+/* 单位写进表头与合计行：默认宽度下「RSP（元）」「全年 NSO（千元）」「已核准 NSO 合计（千元）」完整可见。 */
+.wb1125 .finance-sheet .column-labels th,
+.wb1125 .finance-sheet tfoot th {
+  white-space: normal;
+  text-overflow: clip;
+  line-height: 1.25;
+}
+.wb1125 .finance-sheet .column-labels th {
+  height: 36px;
+  vertical-align: bottom;
+}
+.wb1125 .finance-sheet .col-metric {
+  width: 52px;
+}
+.wb1125 .finance-sheet .metric-name {
+  letter-spacing: normal;
+}
+.wb1125 .finance-sheet .metric-name small {
+  display: block;
+  font-size: var(--caption);
+  font-weight: 450;
+}
+.wb1125 .finance-sheet .nso-type {
+  /* NSO 行标签用小号文字，accent 亮色在亮主题下仅 3.43:1，改用 accent-ink 达到 ≥4.5:1。 */
+  --row-label: var(--accent-ink);
+}
+.wb1125 .plan-link {
+  flex: 1;
+  min-width: 0;
+}
+.wb1125 .bind-row {
+  width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+}
+.wb1125 .product-name {
+  gap: 3px;
+}
+.wb1125 .wb-scroll {
+  max-width: 100%;
+  max-height: 68dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.wb-scroll table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: var(--detail);
+}
+.wb-scroll :is(td, th) {
+  text-align: left;
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.wb-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  color: var(--muted);
+}
+.wb-scroll tbody th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+}
+.wb-scroll tbody button,
+.wb-month-group button {
+  min-height: 44px;
+  padding: 0 5px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+.wb-scroll tbody button:hover,
+.wb-month-group button:hover {
+  text-decoration: underline;
+}
+.product-source tbody tr {
+  cursor: pointer;
+}
+.product-source tbody :is(td, th) {
+  height: 48px;
+}
+.product-source .source-value {
+  white-space: pre;
+}
+.product-source tbody tr:is(:hover, :focus) > * {
+  background: var(--head);
+}
+.product-source tbody tr:focus > * {
+  box-shadow: inset 0 2px var(--accent-ink), inset 0 -2px var(--accent-ink);
+}
+.wb-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.wb-search input {
+  min-height: 44px;
+  min-width: 0;
+  background: var(--field);
+  border: 1px solid var(--line);
+  padding-inline: 10px;
+}
+.wb1125 .wb-month .month-table {
+  min-width: 1550px;
+}
+.wb-month .wb-month-group th {
+  padding: 0;
+  background: var(--panel);
+}
+.wb-month-group th > div {
+  position: sticky;
+  left: 0;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--page-inset));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 10px;
+}
+.wb-month-group button {
+  font-size: var(--detail);
+  color: var(--muted);
+}
+.wb-month td:nth-child(n + 10):nth-child(-n + 17),
+.wb-month thead th:nth-child(n + 10):nth-child(-n + 17) {
+  text-align: right;
+}
+.wb1125 .wb-parent {
+  background: var(--panel);
+  font-weight: 600;
+}
+.wb1125 .deck-workspace .section-heading {
+  margin-top: 16px;
+}
+.wb-editor {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  overflow: auto;
+  padding: 16px 20px;
+}
+.wb-editor fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.wb-editor h3 {
+  font-size: var(--body);
+}
+.wb-editor label,
+.wb-recipe-fields label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--detail);
+}
+.wb-editor :is(input, select),
+.wb1125 .section-name select {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--strong);
+  border-radius: 3px;
+  padding-inline: 8px;
+}
+.wb-editor p,
+.wb-editor output,
+.wb1125 details > p {
+  color: var(--muted);
+  font-size: var(--detail);
+  overflow-wrap: anywhere;
+}
+.wb-editor > .primary {
+  width: fit-content;
+  justify-self: end;
+}
+.wb-editor dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  font-size: var(--detail);
+}
+.wb-editor dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.wb-editor a {
+  color: var(--accent-ink);
+}
+.wb-editor .wb-scroll {
+  min-width: 0;
+}
+.wb1125 main > details > summary {
+  width: fit-content;
+  cursor: pointer;
+  padding-block: 12px;
+  color: var(--muted);
+}
+@media (max-width: 980px) {
+  .wb1125 {
+    flex-direction: column;
+  }
+  .wb1125 main {
+    width: 100%;
+    margin: 0;
+  }
+  .wb-side {
+    display: none;
+  }
+  .wb-mobilebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    min-height: 52px;
+    padding: 4px 10px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .wb-mobilebar .mobile-brand {
+    font: 650 var(--body) var(--sans);
+  }
+  .wb-mobilebar .mobile-spacer {
+    flex: 1;
+  }
+  .wb-mobilebar .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .wb1125 main {
+    min-height: 0;
+  }
+}
+@media (max-width: 600px) {
+  .wb-editor {
+    padding: 12px;
+  }
+  .wb1125 .finance-sheet .col-rsp {
+    width: 64px;
+  }
+  .wb1125 .plan-link span {
+    overflow-wrap: anywhere;
+  }
+}
+
+.wb-recipe-fields {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.wb1125 .form-section > p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: var(--detail);
+}
+.wb1125 .form-section .wb-scroll {
+  margin-top: 12px;
+}
+.wb-recipe-fields :is(label input, select) {
+  max-width: 100%;
+  min-width: 0;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding-inline: 8px;
+}
+.wb-recipe-fields .section-line {
+  margin-bottom: 12px;
+}
+@media (max-width: 600px) {
+  .wb1125 .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.wb1125 .recipe-composer .form-section {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wb1125 .recipe-composer .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px 12px;
+}
+.wb1125 .recipe-composer label {
+  display: grid;
+  align-items: start;
+}
+.wb1125 .recipe-composer :is(select, input) {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+}
+.wb1125 .recipe-spec {
+  display: inline-flex;
+  align-items: end;
+  gap: 4px;
+  margin: 0 12px 4px 0;
+}
+.wb1125 .recipe-spec input {
+  max-width: 11em;
+}
+.wb1125 .recipe-components {
+  max-height: min(44vh, 420px);
+}
+.wb1125 .recipe-components table {
+  width: 100%;
+  min-width: 1250px;
+  table-layout: fixed;
+}
+.wb1125 .recipe-components :is(th, td) {
+  text-align: left;
+  padding: 3px 6px;
+}
+.wb1125 .recipe-components .recipe-segment th {
+  position: static;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.wb1125 .recipe-segment th > div {
+  position: sticky;
+  left: 6px;
+  display: flex;
+  width: max-content;
+  gap: 12px;
+  align-items: center;
+}
+.wb1125 .recipe-components .wb-parent th {
+  position: static;
+  background: inherit;
+}
+.wb1125 .recipe-components .wb-parent :is(th, td) {
+  padding-block: 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wb1125 .recipe-components button {
+  min-width: 44px;
+}
+.wb1125 .recipe-components td:last-child button + button {
+  margin-left: 4px;
+}
+.wb1125 .recipe-components input {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.wb1125 .recipe-save {
+  justify-content: flex-end;
+  padding: 12px 0;
+}
+
+.wb1125 .plan-run-actions {
+  display: flex;
+  gap: 6px;
+}
+.wb1125 .plan-run-actions button {
+  min-height: 44px;
+}
+.wb1125 .sheet-mast .status {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 730px) {
+  .wb1125 .sheet-mast .run-area {
+    max-width: 55%;
+    text-align: right;
+  }
+  .wb1125 .plan-run-actions button {
+    padding-inline: 6px;
+  }
+}
+
+/* 凸版印刷间：总表头版画与侧栏备份证明（B5 移植，原版画原配色）。 */
+.wb1125 .press-scene {
+  --press-ink: #25382d;
+  --press-red: #b25d40;
+  --press-sage: #98ab92;
+  --press-paper: #fff4d9;
+  --press-shadow: #bdcbb8;
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  height: 0;
+  pointer-events: none;
+  opacity: 0.84;
+}
+:root[data-theme='dark'] .wb1125 .press-scene {
+  --press-ink: #1a283a;
+  --press-red: #bd8973;
+  --press-sage: #93a99a;
+  --press-paper: #c3baa3;
+  --press-shadow: #38485d;
+  opacity: 0.78;
+}
+.wb1125 .press-art {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: block;
+  width: min(100%, 308px);
+  height: auto;
+  max-height: 78px;
+  overflow: visible;
+}
+.wb1125 .press-art[hidden] {
+  display: none;
+}
+.wb1125 .press-art .print-sheet {
+  transform-origin: 114px 43px;
+}
+.wb1125 .press-art .flywheel {
+  transform-origin: 55px 57px;
+}
+.wb1125 .press-art .upper-roller {
+  transform-origin: 85px 37px;
+}
+.wb1125 .press-art .lower-roller {
+  transform-origin: 83px 58px;
+}
+.wb1125 .press-art .register-mark {
+  transform-origin: 201px 68px;
+}
+.wb1125 .vignette {
+  stroke: var(--press-ink);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2.2;
+  width: min(100%, 248px);
+  height: 74px;
+}
+.wb1125 .vignette .paper {
+  fill: var(--press-paper);
+}
+.wb1125 .vignette .sage {
+  fill: var(--press-sage);
+}
+.wb1125 .vignette .red {
+  fill: var(--press-red);
+}
+.wb1125 .vignette .solid {
+  fill: var(--press-ink);
+}
+.wb1125 .vignette .shadow {
+  fill: var(--press-shadow);
+  stroke: none;
+}
+.wb1125 .vignette .accent {
+  fill: var(--press-red);
+  stroke: none;
+}
+.wb1125 .vignette .rule {
+  fill: none;
+  stroke-width: 1.35;
+}
+.wb1125 .vignette .detail {
+  fill: none;
+  stroke-width: 2.2;
+}
+.wb1125 .scene-motion {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.wb1125 [data-scene='monthly'] .scene-motion {
+  transform-origin: 50% 8%;
+}
+.wb1125 [data-scene='board'] .scene-motion {
+  transform-origin: 0% 100%;
+}
+.wb1125 .proof-print {
+  --proof-ink: #667968;
+  --proof-tone: #b4bda3;
+  --side: var(--paper);
+  display: block;
+  height: clamp(50px, calc(15dvh - 39px), 96px);
+  max-width: 100%;
+  margin: 0 auto;
+  pointer-events: none;
+}
+:root[data-theme='dark'] .wb1125 .proof-print {
+  --proof-ink: #9baea9;
+  --proof-tone: #576e79;
+}
+@media (max-width: 730px) {
+  .wb1125 .press-scene {
+    display: none;
+  }
+}
+
+/* 商品编辑器底栏：告警独占一行；删除视觉居左、DOM 居末（Tab 序：字段 → 取消 → 保存 → 删除） */
+.wb1125 .editor-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.wb1125 .editor-footer p[role='alert'] {
+  order: -3;
+  flex-basis: 100%;
+  margin: 0;
+  text-align: left;
+}
+.wb1125 .editor-footer .delete-entry {
+  order: -2;
+}
+
+/* 总表 Excel 交互层：选区、粘贴工具条与改动标记。 */
+.wb1125 .sheet-pastebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  padding: 8px 2px 0;
+}
+.wb1125 .paste-statuses {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.wb1125 .range-info,
+.wb1125 .paste-status {
+  color: var(--muted);
+  font-size: var(--detail);
+}
+.wb1125 .paste-status:empty {
+  display: none;
+}
+.wb1125 .plan-error {
+  flex-basis: 100%;
+  color: var(--red);
+  font-weight: 600;
+  font-size: var(--detail);
+}
+.wb1125 .paste-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wb1125 .paste-tools button {
+  min-height: 32px;
+}
+.wb1125 .grid-help {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-weight: 700;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+}
+.finance-sheet .product-row > td.inrange,
+.finance-sheet .unit-row > td.inrange {
+  background: color-mix(in srgb, var(--accent) 13%, var(--paper));
+}
+.finance-sheet td.changed .cell-value {
+  text-decoration: underline dotted var(--accent-ink);
+  text-underline-offset: 4px;
+}
+.finance-sheet input[aria-invalid='true'] {
+  outline: 2px solid var(--red);
+  outline-offset: -2px;
+}
+.finance-sheet td:has(input[aria-invalid='true']) .cell-value {
+  font-weight: 700;
+}
+
+/* B5 月份栏：十二个等宽整格按钮铺满一行，方向键循环、Home/End 到两端。仅作用于 1125 工作区。 */
+.wb1125 .months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 14px;
+  border-bottom: 0;
+  overflow: visible;
+}
+.wb1125 .months button {
+  min-width: 0;
+  min-height: 32px;
+  width: 100%;
+  padding: 7px 0;
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--muted);
+  font: 550 var(--label) / 1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.wb1125 .months button:first-child {
+  border-left: 1px solid var(--line);
+  border-radius: 4px 0 0 4px;
+}
+.wb1125 .months button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.wb1125 .months button[aria-pressed='true'] {
+  background: var(--selected-fill);
+  color: var(--accent-ink);
+  box-shadow: inset 0 -3px currentColor;
+}
+.wb1125 .months button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.wb1125 .months button:hover {
+  color: var(--text);
+}
+/* 看板有数据时无 mast：顶行放月份栏与就近刷新（B5 头部刷新的等价位置）。 */
+.wb1125 .board-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.wb1125 .board-tools .months {
+  flex: 1 1 420px;
+  margin-bottom: 0;
+}
+.wb1125 .board-tools .status {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--detail);
+}
+.wb1125 .board-tools .status:empty {
+  display: none;
+}

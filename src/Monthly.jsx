@@ -1,3 +1,4 @@
+import { materialLabel } from './meeting-catalog'
 import React, { useState } from 'react'
 import {
   CalendarDays,
@@ -42,6 +43,16 @@ function EditNumber({ label, value, base, edited, disabled, change }) {
 }
 export function Monthly({ book, month, setMonth, onEdit }) {
   const { blocks, totals } = monthData(book.run, month, book.edits)
+  const sourceRecipes = book.rows.some((r) => r.source?.replication)
+  const observedCategories = new Set(
+    blocks.flatMap((b) =>
+      b.lines.filter((l) => l.demand != null).map((l) => l.component.category),
+    ),
+  )
+  const quantity = (v) => (sourceRecipes && v == null ? '' : format(v))
+  const sourced = (book.run || []).filter((b) => b.name)
+  const unbound = sourced.filter((b) => !b.bundle).length
+  const noQty = blocks.filter((b) => b.n == null).length
   const omitted = blocks.filter((b) => b.issue).length
   return (
     <>
@@ -58,8 +69,14 @@ export function Monthly({ book, month, setMonth, onEdit }) {
       </div>
       <StatStrip
         entries={Object.entries(totals).map(([cat, value], i) => ({
-          label: cat + ' 组件需求',
-          value: format(value),
+          label: materialLabel(cat) + ' 组件需求',
+          value: sourceRecipes
+            ? observedCategories.has(cat)
+              ? format(value)
+              : ''
+            : blocks.some((b) => b.n != null)
+              ? format(value)
+              : '—',
           unit: '件',
           Icon: icons[i],
         }))}
@@ -76,6 +93,13 @@ export function Monthly({ book, month, setMonth, onEdit }) {
             点击 N 或 L 可修改用量
           </span>
         </div>
+        {sourced.length > 0 && (
+          <p className="bb-legend">
+            当前机制库口径 · {blocks.length} 行已关联，{unbound}{' '}
+            个源表产品行未映射，{noQty}{' '}
+            个已关联行缺当月套数。四类合计仅覆盖有数量的关联行。
+          </p>
+        )}
         {omitted > 0 && (
           <p className="error">{omitted} 行 RSP 无效，未计入组件合计。</p>
         )}
@@ -108,14 +132,28 @@ export function Monthly({ book, month, setMonth, onEdit }) {
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       {b.bundle.name}
-                      <small>{b.account}</small>
+                      <small>
+                        {b.account}
+                        {b.sourceRow ? ' · BB ' + b.sourceRow : ''}
+                        {b.bundle.monthly &&
+                          !b.bundle.monthly[month] &&
+                          ' · 当月无源表机制'}
+                        {!!b.bundle.monthly?.[month]?.conflicts.length &&
+                          ' · 同月配方冲突的组件未计入'}
+                      </small>
                     </td>
                     <td>{b.bundle.channel}</td>
                     <td>{b.bundle.campaign || '—'}</td>
                     <td>{b.bundle.kind}</td>
                     <td>{format(b.bundle.coupon)}</td>
                     <td>—</td>
-                    <td>{format(b.bundle.rsp)}</td>
+                    <td>
+                      {format(
+                        b.bundle.monthly
+                          ? b.bundle.monthly[month]?.rsp
+                          : b.bundle.rsp,
+                      )}
+                    </td>
                     <td>
                       {b.issue ? (
                         <span className="error">{b.issue}</span>
@@ -152,15 +190,19 @@ export function Monthly({ book, month, setMonth, onEdit }) {
                         <td className="child-name">{c.name}</td>
                         <td>{b.bundle.channel}</td>
                         <td className="sku">{c.sku || '缺编码'}</td>
-                        <td>{c.category}</td>
+                        <td>{materialLabel(c.category)}</td>
                         <td></td>
                         <td>
-                          {line.variant
-                            ? line.variant.name + ' × ' + format(line.ratio)
-                            : '整套 × 1'}
+                          {b.bundle.monthly
+                            ? line.ratio == null
+                              ? '比例未核准'
+                              : '源表 × ' + format(line.ratio)
+                            : line.variant
+                              ? line.variant.name + ' × ' + format(line.ratio)
+                              : '整套 × 1'}
                         </td>
                         <td>{format(c.price)}</td>
-                        <td title={String(b.n ?? '')}>{format(b.n)}</td>
+                        <td title={String(b.n ?? '')}>{quantity(b.n)}</td>
                         <td>
                           <EditNumber
                             key={line.key}
@@ -191,7 +233,7 @@ export function Monthly({ book, month, setMonth, onEdit }) {
                           aria-label={'O ' + (idx + 1) + '-' + (j + 1)}
                           title={String(line.demand ?? '')}
                         >
-                          {format(line.demand)}
+                          {quantity(line.demand)}
                         </td>
                       </tr>
                     )

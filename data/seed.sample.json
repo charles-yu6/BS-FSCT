@@ -42,16 +42,16 @@
         "id": "c3",
         "sku": "SKU-003",
         "name": "随赠小样",
-        "category": "FOC",
+        "category": "POSM1",
         "qty": 2,
-        "price": 10,
+        "price": null,
         "variant": "a"
       },
       {
         "id": "c4",
         "sku": "SKU-004",
         "name": "包装 A",
-        "category": "POSM1",
+        "category": "POSM2",
         "qty": 1,
         "price": 5,
         "variant": ""

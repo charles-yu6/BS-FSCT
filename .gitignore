@@ -7,3 +7,10 @@ data/*
 *.xlsm
 *.local
 *.log
+
+# Private BB workbook extract and local JSON backups
+data/bb.local.json
+data/kol-bb.local.json
+fcst-backup-*.json
+__pycache__/
+.charles-watch/

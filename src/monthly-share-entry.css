@@ -1,0 +1,166 @@
+.wb1125 .monthly-share-entry {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 8px 0;
+}
+.wb1125 .share-toolbar,
+.wb1125 .share-toolbar [role='group'],
+.wb1125 .share-actions,
+.wb1125 .share-batch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wb1125 .share-toolbar {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+.wb1125 .share-toolbar button {
+  background: transparent;
+  border: 0;
+  color: var(--accent-ink);
+  min-height: 32px;
+  padding: 4px 8px;
+}
+.wb1125 .share-toolbar button:hover {
+  text-decoration: underline;
+}
+.wb1125 .share-batch {
+  padding: 6px 0;
+  gap: 12px;
+}
+.wb1125 .share-batch label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wb1125 .share-batch input {
+  width: 78px;
+}
+.wb1125 .share-actions > span {
+  color: var(--muted);
+}
+.wb1125 .monthly-share-entry p {
+  margin: 0;
+}
+.wb1125 .share-matrix table,
+.wb1125 .share-review table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.wb1125 .share-matrix table {
+  table-layout: fixed;
+  min-width: 890px;
+}
+.wb1125 .share-matrix th,
+.wb1125 .share-matrix td {
+  text-align: center;
+  padding: 0;
+}
+.wb1125 .share-matrix th:first-child {
+  width: 126px;
+}
+.wb1125 .share-matrix thead th {
+  background: var(--forest);
+  color: var(--letter);
+}
+.wb1125 .share-matrix thead button {
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 3px;
+  min-height: 44px;
+}
+.wb1125 .share-matrix thead button[aria-pressed='true'] {
+  background: var(--head);
+  color: var(--text);
+  box-shadow: inset 0 -3px var(--accent);
+}
+.wb1125 .share-matrix thead button:hover {
+  text-decoration: underline;
+}
+.wb1125 .share-matrix td {
+  border-inline-end: 1px solid var(--line);
+  background: var(--field);
+}
+.wb1125 .share-matrix .in-scope {
+  background: var(--head);
+}
+.wb1125 .share-matrix td input {
+  min-height: 44px;
+  width: 100%;
+  max-width: none;
+  padding: 3px;
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  border: 0;
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.wb1125 .share-matrix td input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.wb1125 .share-matrix :is(input, button):focus-visible {
+  outline-offset: -3px;
+}
+.wb1125 .share-review {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 18px;
+  width: min(470px, 90vw);
+  height: fit-content;
+  max-height: 90vh;
+  color: var(--text);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.wb1125 .share-review::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.wb1125 .share-review h3 {
+  margin: 0 0 6px;
+}
+.wb1125 .share-review-scroll {
+  max-height: min(38vh, 240px);
+  overflow: auto;
+  margin: 12px 0;
+}
+.wb1125 .share-review table {
+  min-width: 480px;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.wb1125 .share-review :is(th, td) {
+  white-space: nowrap;
+  padding: 6px 9px;
+  text-align: right;
+}
+.wb1125 .share-review thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: var(--letter);
+  background: var(--forest);
+}
+.wb1125 .share-review tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+.wb1125 .share-review thead th:first-child {
+  z-index: 3;
+  background: var(--forest);
+}
+
+.wb1125 .share-matrix td.share-error-month {
+  box-shadow: inset 0 -3px var(--red);
+}
