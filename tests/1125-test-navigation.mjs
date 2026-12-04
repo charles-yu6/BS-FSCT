@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict'
+
 export async function editRecipe1125(page, id) {
   const dialog = page.getByRole('dialog')
   if (await dialog.count()) await page.keyboard.press('Escape')
@@ -36,19 +38,18 @@ export function variantRows(grid, id) {
     })
 }
 
-export async function componentCodes(page, row) {
-  const source = page
-    .locator('.recipe-detail details')
-    .filter({ has: page.getByText('来源编码与原始行', { exact: true }) })
-  if ((await source.getAttribute('open')) === null)
-    await source.locator('summary').first().click()
-  // 原始行表的第一行是父套组，其后按组件编辑顺序列出来源字段。
-  const lineIndex = Number(await row.getAttribute('data-line'))
-  const cells = source
-    .locator('table')
-    .first()
-    .locator('tbody tr')
-    .nth(lineIndex + 1)
-    .locator('td')
-  return Promise.all([4, 5, 6].map((column) => cells.nth(column).innerText()))
+export async function assertComponentIdentity(row, product) {
+  const picker = row.getByLabel('商品源 SKU', { exact: true })
+  const codes = [
+    product.omsCode,
+    product.fullName !== product.shortName && product.fullName,
+    product.gcode,
+    product.dmdUnit,
+  ].filter(Boolean)
+  assert.equal(await picker.getAttribute('data-product-id'), product.id)
+  assert.equal(await picker.locator('small').textContent(), product.omsCode || '')
+  assert.equal(
+    await picker.getAttribute('aria-description'),
+    [product.shortName, ...codes].join(' · '),
+  )
 }

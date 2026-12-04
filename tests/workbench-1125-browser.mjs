@@ -172,23 +172,14 @@ try {
     await Promise.all(Object.keys(specs).map((k) => seg(k).count())),
     [4, 3],
   )
-  await page.getByText('来源编码与原始行', { exact: true }).click()
-  assert.deepEqual(
-    await page.locator('.recipe-detail .wb-parent td').allTextContents(),
-    [
-      '示例活动',
-      '通用',
-      '示例人工组合',
-      2,
-      '',
-      '',
-      '',
-      'Bundle',
-      '示例人工组合',
-      '',
-      20,
-    ].map(String),
-  )
+  assert.equal(await dlg.getByText('来源编码与原始行', { exact: true }).count(), 0)
+  for (const [field, value] of [
+    ['机制名称', '示例人工组合'],
+    ['机制 Channel', '通用'],
+    ['Campaign', '示例活动'],
+    ['coupon（元）', '2'],
+    ['父行 RSP（元/套）', '20'],
+  ]) assert.equal(await label(field).inputValue(), value)
   const rspRows = (scope) =>
     scope.evaluateAll((rows) =>
       rows.map((tr) => [
@@ -451,14 +442,8 @@ try {
     ['公共 · 100%', '公共 · 100%', '滋润 · 60%', '滋润 · 60%', '清爽 · 40%'],
   )
   assert.match(await page.locator('.wb-parent').textContent(), /2,000/)
-  await page.locator('details .wb-month-group button').first().click()
-  assert.equal(
-    await dlg.getByRole('heading', { name: '示例人工组合' }).count(),
-    1,
-  )
-  assert.equal(await dlg.locator('input,select').count(), 0)
-  const front = dlg.locator('table').first()
-  assert.deepEqual(await front.locator('thead th').allTextContents(), [
+  const front = page.getByLabel('分月原始字段').locator('table')
+  assert.deepEqual((await front.locator('thead th').allTextContents()).slice(0, 11), [
     'Campaign',
     'Channel',
     'Product',
@@ -472,7 +457,7 @@ try {
     'RSP',
   ])
   assert.deepEqual(
-    await front.locator('tbody tr').first().locator('td').allTextContents(),
+    (await front.locator('.wb-parent').first().locator('td').allTextContents()).slice(0, 11),
     [
       '示例活动',
       'Store',
@@ -488,7 +473,7 @@ try {
     ],
   )
   assert.deepEqual(
-    await front.locator('tbody tr').nth(3).locator('td').allTextContents(),
+    (await front.locator('tr.component').nth(2).locator('td').allTextContents()).slice(0, 11),
     [
       '',
       'Store',
@@ -503,10 +488,15 @@ try {
       '3',
     ],
   )
+  await page.locator('details .wb-month-group button').first().click()
   assert.equal(
-    await dlg.locator('tbody .wb-parent td').nth(1).textContent(),
-    'Store',
+    await dlg.getByRole('heading', { name: '示例人工组合' }).count(),
+    1,
   )
+  assert.equal(await dlg.locator('input,select').count(), 0)
+  const linkedComponents = dlg.getByRole('table', { name: '机制组件明细' })
+  assert.deepEqual(await linkedComponents.locator('tbody th small').allTextContents(), ['DEMO-a', 'DEMO-e', 'DEMO-b', 'DEMO-c', 'DEMO-d'])
+  assert.match(await dlg.locator('.recipe-overview').innerText(), /Store · RSP 20/)
   await click('Store · 示例人工组合 · 查看分月')
   assert.equal(await page.locator('[data-block]').count(), 1)
   await month1125(page, 'Feb').click()
@@ -766,7 +756,7 @@ try {
               animations: 'disabled',
             })
             await page.locator('details .wb-month-group button').first().click()
-            await dlg.locator('tbody .wb-parent').scrollIntoViewIfNeeded()
+            await dlg.getByRole('table', { name: '机制组件明细' }).scrollIntoViewIfNeeded()
             await page.screenshot({
               path: join(shots, name + '-mechanism.png'),
               animations: 'disabled',
