@@ -9,7 +9,7 @@ import {
   combinationKey,
 } from './workbench-1125'
 import { Dialog } from './controls'
-import { Field, RecipeFrontTable, RecipeShares } from './WorkbenchEditors'
+import { Field, RecipeReadDetails } from './WorkbenchEditors'
 import { MonthlyShareEntry, sharePair } from './MonthlyShareEntry'
 import { RecipeComponents } from './RecipeComponents'
 
@@ -337,10 +337,6 @@ function Composer({
             change={(lines) => update({ lines })}
           />
           {!versions && percentages}
-          <details>
-            <summary>来源编码与原始行</summary>
-            <RecipeFrontTable r={r} products={products} channel={r.channel} />
-          </details>
         </div>
         <div className="editor-footer">
           {problem && (
@@ -514,71 +510,7 @@ export function WorkbenchRecipes({
             onClose={view === 'delete' ? () => setView('edit') : closeCard}
           >
             {view === 'read' ? (
-              <div className="recipe-reader">
-                <p className="recipe-overview">
-                  {active.channel} · RSP {active.rsp ?? '未填写'} 元/套 ·{' '}
-                  {active.lines.length} 个组件
-                </p>
-                <div
-                  className="wb-scroll recipe-read-lines"
-                  role="region"
-                  aria-label="机制组件明细表"
-                  tabIndex={0}
-                >
-                  <table aria-label="机制组件明细">
-                    <thead>
-                      <tr>
-                        {[
-                          '商品 / OMS',
-                          'Cat',
-                          '适用范围',
-                          '件 / 套',
-                          '源 RRP（元/件）',
-                          '配套组',
-                        ].map((label) => (
-                          <th key={label} scope="col">
-                            {label}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {active.lines.map((line, i) => {
-                        const product = book.products.find(
-                          (p) => p.id === line.sku,
-                        )
-                        return (
-                          <tr key={i}>
-                            <th scope="row">
-                              {product?.shortName || line.offer || line.sku}
-                              <small>{product?.omsCode}</small>
-                            </th>
-                            <td>{line.role}</td>
-                            <td>
-                              {active.variants.find((v) => v.id === line.group)
-                                ?.name ||
-                                line.group ||
-                                '全部规格共用'}
-                            </td>
-                            <td>{line.qty ?? ''}</td>
-                            <td>{product?.rrp ?? ''}</td>
-                            <td>{line.pair || ''}</td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                <RecipeShares recipe={active} />
-                <details>
-                  <summary>来源编码与原始行</summary>
-                  <RecipeFrontTable
-                    r={active}
-                    products={book.products}
-                    channel={active.channel}
-                  />
-                </details>
-              </div>
+              <RecipeReadDetails recipe={active} products={book.products} />
             ) : view === 'delete' ? (
               <div className="wb-editor">
                 <p>删除「{active.name}」？删除会立即写入本机工作区。</p>

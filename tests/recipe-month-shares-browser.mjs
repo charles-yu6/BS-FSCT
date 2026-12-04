@@ -3,7 +3,7 @@ import {
   month1125,
   openSource1125,
   variantRows,
-  componentCodes,
+  assertComponentIdentity,
 } from './1125-test-navigation.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -345,19 +345,7 @@ try {
         '配套组',
         '操作',
       ])
-      const originalFields = detail.getByText('来源编码与原始行', {
-        exact: true,
-      })
-      await originalFields.click()
-      const parentCells = originalFields.locator('..').locator('.wb-parent td')
-      assert.equal(await parentCells.nth(2).innerText(), source.name)
-      assert.equal(await parentCells.nth(7).innerText(), 'Bundle')
-      assert.deepEqual(
-        await Promise.all(
-          [4, 5, 6, 9].map((i) => parentCells.nth(i).innerText()),
-        ),
-        ['', '', '', ''],
-      )
+      assert.equal(await detail.getByText('来源编码与原始行', { exact: true }).count(), 0)
       assert.equal(
         await detail.getByLabel('机制名称').inputValue(),
         source.name,
@@ -378,11 +366,7 @@ try {
         for (const line of expected) {
           const sku = products.find((p) => p.id === line.sku),
             el = row(segment, line.sku)
-          assert.deepEqual(await componentCodes(page, el), [
-            sku.gcode,
-            sku.dmdUnit,
-            sku.omsCode,
-          ])
+          await assertComponentIdentity(el, sku)
           assert.equal(await el.getByLabel('组件用途').inputValue(), line.role)
           assert.equal(
             await el.getByLabel('适用范围').inputValue(),
@@ -649,11 +633,7 @@ try {
       )
       await choose.locator('[data-product-id="twin"]').click()
       for (const segment of [rich, light]) {
-        assert.deepEqual(await componentCodes(page, row(segment, 'twin')), [
-          twin.gcode,
-          twin.dmdUnit,
-          twin.omsCode,
-        ])
+        await assertComponentIdentity(row(segment, 'twin'), twin)
         assert.equal(await row(segment, 'e').count(), 0)
       }
       await row(light, 'twin').getByLabel('组件用途').selectOption('FOC')
@@ -763,11 +743,7 @@ try {
       await nav('机制拼法')
       assert.equal(await field('Jul', 0).inputValue(), '68')
       assert.equal(await line.getByLabel('每套 qty').inputValue(), '3')
-      assert.deepEqual(await componentCodes(page, row(light, 'twin')), [
-        twin.gcode,
-        twin.dmdUnit,
-        twin.omsCode,
-      ])
+      await assertComponentIdentity(row(light, 'twin'), twin)
       assert.equal(
         await row(rich, 'twin').getByLabel('组件用途').inputValue(),
         'FOC',
