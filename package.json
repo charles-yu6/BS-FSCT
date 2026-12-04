@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "test": "node --test tests/model.test.js",
-    "test:ui": "node tests/browser.mjs"
+    "test": "node --test tests/model.test.js tests/delivery-model.test.js tests/meeting-catalog.test.js tests/workbench-1125.test.js && python3 -m unittest discover -s tests -p 'test_*.py'",
+    "test:meeting": "node tests/meeting-browser.mjs",
+    "test:ui": "node tests/fresh-1125-browser.mjs && node tests/monthly-share-integration.mjs && node tests/browser.mjs && node tests/persistence-browser.mjs && node tests/replication-browser.mjs && node tests/meeting-browser.mjs && node tests/workbench-1125-browser.mjs && node tests/recipe-month-shares-browser.mjs"
   },
   "dependencies": {
+    "jszip": "3.10.1",
     "lucide-react": "1.48.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

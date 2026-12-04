@@ -1,0 +1,1166 @@
+/* The press-room palette is confined to the 1125 route, including its portalled SKU picker. */
+:root:has(.wb1125) {
+  --canvas: #e2e9dc;
+  --side: #f3f3e9;
+  --paper: #fff9e9;
+  --panel: #f5efdc;
+  --head: #e1eade;
+  --field: #fffdf3;
+  --text: #21392e;
+  --muted: #536353;
+  --faint: var(--muted);
+  --line: #b7bda9;
+  --strong: #7e8977;
+  --forest: #273f32;
+  --letter: #fff4da;
+  --drop: #b9cbb8;
+  --accent: #00796d;
+  --accent-ink: #24674e;
+  --brick: #913e29;
+  --primary-ink: #fff4da;
+  --selected-fill: var(--head);
+  --red: #883d23;
+  --entry-fill: var(--paper);
+  --body: 15px;
+  --detail: 13px;
+  --label: 12px;
+  --serif: 'Songti SC', 'STSong', Georgia, serif;
+  --sans: 'PingFang SC', 'Hiragino Sans GB', Arial, sans-serif;
+}
+:root[data-theme='dark']:has(.wb1125) {
+  --canvas: #1d2339;
+  --side: #253048;
+  --paper: #29394d;
+  --panel: #304259;
+  --head: #355551;
+  --field: #243449;
+  --text: #eee6d7;
+  --muted: #c4c8c5;
+  --line: #536779;
+  --strong: #8197a1;
+  --forest: #253246;
+  --letter: #ebe6d9;
+  --drop: #171f32;
+  --accent: #a1d7c5;
+  --accent-ink: #c7ddcf;
+  --brick: #35534f;
+  --primary-ink: #f1ebd7;
+  --red: #ffc0b7;
+}
+.workspace.wb1125 {
+  background: var(--canvas);
+  color: var(--text);
+  font: 15px/1.5 var(--sans);
+  min-height: 100dvh;
+}
+.wb1125 .wb-side {
+  width: 208px;
+  background: var(--side);
+  padding: 0 14px 14px;
+  gap: 18px;
+}
+.wb1125 .side-brand {
+  padding: 23px 8px 21px;
+}
+.wb1125 .side-brand strong,
+.wb1125 .mobile-brand {
+  font:
+    italic 900 32px/1 Georgia,
+    serif;
+  letter-spacing: -0.095em;
+}
+.wb1125 .side-group .side-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.wb1125 .side-group button {
+  border-radius: 0;
+  border-left-width: 3px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.wb1125 .side-group button[aria-current='page'] {
+  background: var(--head);
+}
+.wb1125 .side-foot {
+  padding-inline: 7px;
+  gap: 0;
+}
+.wb1125 .side-tools {
+  justify-content: space-between;
+  padding-top: 8px;
+}
+.wb1125 .side-tools button {
+  flex: none;
+  border: 0;
+  background: transparent;
+}
+.wb1125 .proof-print {
+  --side: var(--side-color, var(--panel));
+}
+.workspace.wb1125 main {
+  margin: 0;
+  padding: 27px 34px 45px;
+  display: block;
+  height: auto;
+}
+.wb1125 main > .mast {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--text);
+  padding: 18px 0 17px;
+  min-height: 78px;
+  margin: 0 0 22px;
+}
+.workspace.wb1125 .mast h1 {
+  font: 900 37px/1.2 var(--serif);
+  letter-spacing: -0.045em;
+  color: var(--text);
+}
+.wb1125 .mast .run-area {
+  display: flex;
+  max-width: none;
+  align-items: center;
+  flex-direction: row;
+  gap: 12px;
+}
+.wb1125 .mast .status {
+  max-width: 24ch;
+}
+.wb1125 .mast .status:empty,
+.wb1125 .paste-statuses:empty {
+  display: none;
+}
+.wb1125 .mast .primary,
+.wb1125 button.primary {
+  font-weight: 750;
+  background: var(--brick);
+  color: var(--primary-ink);
+  border: 1px solid var(--text);
+  border-radius: 5px;
+  box-shadow: 2px 2px var(--drop);
+  padding: 9px 16px;
+}
+.wb1125 .press-scene {
+  opacity: 1;
+}
+.wb1125 :is(button, button:hover, button:focus-visible) {
+  text-decoration: none;
+}
+.wb1125 .account-sheet,
+.wb1125 .ledger-paper,
+.wb1125 .catalog-surface,
+.wb1125 .recipe-workspace,
+.wb1125 .delivery-workspace:not(.deck-workspace),
+.wb1125 .wb-empty {
+  display: block;
+  min-width: 0;
+  background: var(--paper);
+  border: 1.5px solid var(--text);
+  border-radius: 6px;
+  box-shadow: 3px 4px var(--drop);
+  overflow: clip;
+}
+.wb1125 .account-tabs {
+  display: flex;
+  gap: 0;
+  border: 0;
+  background: var(--panel);
+}
+.wb1125 .account-tabs:before {
+  display: none;
+}
+.wb1125 .account-tabs [role='tab'] {
+  display: block;
+  text-align: center;
+  flex: 1;
+  max-width: none;
+  min-height: 36px;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+  font: 700 15px var(--sans);
+}
+.wb1125 .account-tabs [aria-selected='true'] {
+  background: var(--head);
+  box-shadow: inset 0 -3px var(--accent);
+}
+.wb1125 .account-tabs small {
+  display: none;
+}
+.wb1125 .account-sheet .sheet-scroll {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  min-height: 0;
+  max-height: min(64dvh, 650px);
+  overflow: auto;
+}
+.wb1125 .finance-sheet {
+  --name-width: 168px;
+  --price-width: 62px;
+  --metric-width: 93px;
+  min-width: 1045px;
+  --nso-height: 32px;
+  font: 14px/1.35 var(--sans);
+}
+.wb1125 .finance-sheet .col-rsp {
+  width: var(--price-width);
+}
+.wb1125 .finance-sheet .col-metric {
+  width: var(--metric-width);
+}
+.wb1125 .finance-sheet .col-annual {
+  width: 92px;
+}
+.wb1125 .finance-sheet :is(th, td) {
+  padding: 4px 7px;
+  height: 30px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.wb1125 .finance-sheet thead tr > th {
+  position: sticky;
+  text-align: center;
+  vertical-align: middle;
+  font-weight: 700;
+}
+.wb1125 .finance-sheet .annual-head th {
+  top: 0;
+  background: var(--forest);
+  color: var(--letter);
+  font-family: var(--serif);
+  height: 28px;
+}
+.wb1125 .finance-sheet .annual-months th {
+  top: 28px;
+  height: 29px;
+  background: var(--panel);
+  color: var(--text);
+  left: auto;
+  z-index: 3;
+}
+.wb1125 .finance-sheet .annual-head th:first-child {
+  left: 0;
+  z-index: 6;
+}
+.wb1125 .finance-sheet .rsp-cell {
+  position: sticky;
+  left: var(--name-width);
+  z-index: 2;
+  background: var(--paper);
+}
+.wb1125 .finance-sheet .metric-name {
+  position: sticky;
+  left: calc(var(--name-width) + var(--price-width));
+  z-index: 2;
+  text-align: left;
+  background: var(--paper);
+  color: var(--text);
+}
+.wb1125 .finance-sheet .annual-head :is(.metric-name, .rsp-cell) {
+  z-index: 5;
+  text-align: center;
+  background: var(--forest);
+  color: var(--letter);
+}
+.wb1125 .finance-sheet .annual-head small,
+.wb1125 .finance-sheet .product-cell small,
+.wb1125 .finance-sheet .rsp-cell small {
+  display: block;
+  font-size: 11px;
+}
+.wb1125 .finance-sheet .metric-name small {
+  display: inline;
+  font: 500 11px var(--sans);
+  color: var(--muted);
+}
+.wb1125 .finance-sheet .product-cell {
+  background: var(--paper);
+  padding: 4px 7px;
+  white-space: normal;
+}
+.wb1125 .product-cell .plan-link {
+  display: block;
+  border: 0;
+  text-align: left;
+  min-height: 24px;
+  max-width: 100%;
+  white-space: normal;
+  font-weight: 750;
+  padding: 0;
+  background: none;
+}
+.wb1125 .plan-link:before {
+  content: '▸';
+  display: inline-block;
+  margin-right: 5px;
+}
+.wb1125 .plan-link[aria-expanded='true']:before {
+  transform: rotate(90deg);
+}
+.wb1125 .finance-sheet .product-row > td.editable {
+  padding: 0;
+  background: var(--paper);
+  box-shadow: none;
+}
+.wb1125 .finance-sheet .editable :is(input, .cell-value) {
+  padding-inline: 7px;
+}
+/* Selection, keyboard focus and validation are independent of ordinary cell rules. */
+.wb1125 .finance-sheet .product-row > td.editable:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.wb1125 .finance-sheet .editable.changed .cell-value {
+  color: var(--accent-ink);
+  text-decoration: underline dotted;
+}
+.wb1125 .finance-sheet .product-row > td.editable.inrange {
+  background: var(--head);
+}
+.wb1125 .finance-sheet tbody:last-of-type tr:last-child > *,
+.wb1125 .finance-sheet tbody:last-of-type .product-row > [rowspan] {
+  border-bottom: 0;
+}
+.wb1125 .finance-sheet tfoot tr:nth-child(n) > :is(th, td) {
+  --divider: var(--line);
+  border-top: 1px solid var(--divider);
+  border-bottom: 0;
+  box-shadow: none;
+  bottom: auto;
+}
+.wb1125 .finance-sheet tfoot tr:first-child > :is(th, td) {
+  --divider: var(--strong);
+}
+.wb1125 .finance-sheet tfoot tr > * {
+  position: static;
+  height: 30px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+}
+.wb1125 .finance-sheet tfoot tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  text-align: left;
+}
+.wb1125 .ledger-inline td {
+  text-align: left;
+  white-space: normal;
+}
+.wb1125 .ledger-inline > td > div,
+.wb1125 .ledger-inline-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  left: 0;
+  width: fit-content;
+  max-width: calc(100vw - 50px);
+}
+.wb1125 .sheet-pastebar {
+  padding: 8px 15px;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.wb1125 .paste-tools {
+  order: -1;
+  gap: 8px;
+}
+.wb1125 .grid-help {
+  order: 1;
+}
+.wb1125 .plan-options {
+  padding: 0 15px 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wb1125 .plan-options summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.wb1125 .plan-options div {
+  padding-block: 6px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.wb1125 :is(.wb-scroll, .delivery-scroll, .month-scroll) thead tr th {
+  text-align: center;
+  vertical-align: middle;
+  height: 35px;
+  padding-block: 7px;
+  font-weight: 650;
+  background: var(--forest);
+  color: var(--letter);
+}
+.wb1125 .wb-empty {
+  padding: 38px 18px;
+  text-align: center;
+}
+.wb1125 .wb-empty p {
+  margin-block: 6px;
+}
+.wb1125 .months button {
+  font: 650 14px var(--sans);
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--panel);
+}
+.wb1125 .months [aria-pressed='true'] {
+  color: var(--text);
+  background: var(--head);
+}
+.wb1125 .catalog-toolbar {
+  padding: 12px 16px;
+}
+.wb1125 .product-source td[data-field='rrp'],
+.wb1125 .product-source td[data-field='sfdy'] {
+  text-align: right;
+}
+.wb1125 dialog {
+  background: var(--paper);
+  color: var(--text);
+  border: 1px solid var(--strong);
+  border-radius: 8px;
+  box-shadow: 6px 10px 30px #17211d40;
+}
+.wb1125 dialog.confirm,
+.wb1125 dialog.drawer {
+  inset: 0;
+  margin: auto;
+  width: min(620px, calc(100vw - 28px));
+  height: fit-content;
+  max-height: 86dvh;
+}
+.wb1125 dialog.drawer {
+  width: min(940px, calc(100vw - 28px));
+}
+.wb1125 dialog::backdrop {
+  background: #15262066;
+}
+.wb1125 .dialog-title h2,
+.wb1125 .ledger-paper h2 {
+  font: 850 23px/1.25 var(--serif);
+}
+@media (max-width: 1180px) {
+  .wb1125 .wb-side {
+    width: 174px;
+  }
+  .workspace.wb1125 main {
+    padding: 22px;
+  }
+}
+@media (max-width: 730px) {
+  .workspace.wb1125 main {
+    padding: 12px 10px 32px;
+  }
+  .wb1125 .wb-mobilebar,
+  .wb1125 .wb-drawer-panel {
+    background: var(--side);
+  }
+  .wb1125 .wb-mobilebar .mobile-brand {
+    font: italic 900 23px Georgia;
+    letter-spacing: -0.09em;
+  }
+  .wb1125 main > .mast {
+    min-height: 62px;
+    gap: 8px;
+    padding: 8px 0 13px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .workspace.wb1125 .mast h1 {
+    font-size: 27px;
+  }
+  .wb1125 .mast .run-area {
+    margin-left: auto;
+    max-width: 100%;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .wb1125 .mast .status {
+    max-width: 18ch;
+    font-size: 12px;
+  }
+  .wb1125 .finance-sheet {
+    --name-width: 116px;
+    --price-width: 55px;
+    --metric-width: 70px;
+    min-width: 1030px;
+  }
+  .wb1125 .finance-sheet .metric-name,
+  .wb1125 .finance-sheet .rsp-cell {
+    position: static;
+  }
+  .wb1125 .finance-sheet .annual-head :is(.metric-name, .rsp-cell) {
+    position: sticky;
+    left: auto;
+    z-index: 3;
+  }
+  .wb1125 .months {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .wb1125 .months button {
+    min-height: 36px;
+  }
+  .wb1125 .sheet-pastebar {
+    padding: 6px 8px;
+  }
+}
+.wb1125 .side-group {
+  margin-left: 0;
+}
+.wb1125 .finance-sheet .annual-head > th:first-child:not([colspan]) {
+  background: var(--forest);
+  color: var(--letter);
+}
+.wb1125 .finance-sheet .product-cell::before,
+.wb1125 .finance-sheet .product-cell::after {
+  display: none;
+}
+.wb1125 .finance-sheet tr.product-row > :is(td, .metric-name),
+.wb1125 .finance-sheet tr.unit-row > * {
+  height: 30px;
+  min-height: 0;
+}
+.wb1125 .finance-sheet tr.product-row > td.editable {
+  height: 45px; /* 44px input and its bottom rule */
+}
+.wb1125 .finance-sheet .editable input {
+  height: 100%;
+  min-height: 0;
+}
+.wb1125 .finance-sheet tr :is(.metric-name, .cell-value) {
+  font-size: 14px;
+}
+.wb1125
+  .finance-sheet
+  tbody
+  tr
+  > td:nth-last-child(n + 2):nth-last-child(-n + 13),
+.wb1125 .finance-sheet tfoot td {
+  border-inline-end: 0;
+}
+.wb1125 .finance-sheet tbody tr > td:nth-last-child(3n + 2),
+.wb1125 .finance-sheet tfoot td:nth-last-child(3n + 2) {
+  border-inline-end: 1px solid var(--line);
+}
+.wb1125 .ledger-bar,
+.wb1125 .recipe-switchbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  gap: 10px;
+  flex-wrap: wrap;
+  border: 0;
+}
+.wb1125 .ledger-bar .account-tabs {
+  flex: 1 1 220px;
+  max-width: 380px;
+}
+.wb1125 .recipe-switchbar label {
+  flex: 1;
+}
+.wb1125 .recipe-switchbar input,
+.wb1125 .catalog-toolbar input {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 9px;
+  color: var(--text);
+  background: var(--field);
+}
+.wb1125 .recipe-directory table {
+  min-width: 590px;
+}
+.wb1125 .recipe-directory td:nth-child(3),
+.wb1125 .recipe-directory td:nth-child(4) {
+  text-align: right;
+}
+.wb1125 .recipe-detail {
+  padding: 10px 16px;
+  background: var(--panel);
+}
+.wb1125 .recipe-workspace .recipe-components table {
+  min-width: 740px;
+  table-layout: auto;
+}
+.wb1125 .recipe-workspace .recipe-components .component-row :is(input, select) {
+  background: var(--field);
+  border: 1px solid var(--line);
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 6px;
+}
+.wb1125 .recipe-components td {
+  white-space: normal;
+}
+.wb1125 .recipe-components th {
+  white-space: nowrap;
+}
+.wb1125 .recipe-components .sku-rsp,
+.wb1125 .recipe-workspace .component-row input[type='number'] {
+  text-align: right;
+}
+.wb1125 .recipe-components .recipe-offer {
+  min-width: 160px;
+}
+.wb1125 .ledger-grid table {
+  white-space: nowrap;
+  min-width: 640px;
+}
+.wb1125 .ledger-grid :is(td, th) {
+  text-align: right;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--line);
+}
+.wb1125 .ledger-grid :is(tbody, tfoot) th:first-child,
+.wb1125 .ledger-grid thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--paper);
+  text-align: left;
+}
+.wb1125 .ledger-grid thead th:first-child,
+.wb1125 .recipe-directory thead th:first-child {
+  position: sticky;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  background: var(--forest);
+  text-align: center;
+}
+.wb1125 .ledger-grid small,
+.wb1125 .recipe-directory small {
+  display: block;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.wb1125 .ledger-grid tbody tr.ledger-group > :is(th, td),
+.wb1125 .ledger-grid tfoot tr > * {
+  background: var(--panel);
+}
+.wb1125 .ledger-grid :is(th, td) button,
+.wb1125 .recipe-directory th button {
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  padding: 1px 4px;
+  white-space: normal;
+}
+.wb1125 .ledger-grid button:hover,
+.wb1125 .recipe-directory button:hover {
+  background: var(--head);
+}
+.wb1125 .demand-sheet > details,
+.wb1125 .ledger-more {
+  padding: 10px 16px;
+}
+.wb1125 summary {
+  cursor: pointer;
+}
+.wb1125 .assignment-picker {
+  display: grid;
+  gap: 8px;
+}
+.wb1125 .ledger-controls,
+.wb1125 .ledger-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wb1125 .ledger-switch {
+  gap: 0;
+  border: 1px solid var(--strong);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.wb1125 .ledger-switch button {
+  border: 0;
+  border-radius: 0;
+}
+.wb1125 .ledger-switch button[aria-pressed='true'] {
+  background: var(--forest);
+  color: var(--letter);
+}
+.wb1125 .ledger-month .ledger-group td,
+.wb1125 .ledger-month .ledger-spec th {
+  text-align: left;
+}
+.wb1125 .ledger-month .ledger-group details {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 16px;
+  white-space: normal;
+}
+.wb1125 .ledger-month tbody tr.ledger-spec > :is(th, td) {
+  background: var(--head);
+}
+.wb1125 .ledger-board {
+  display: grid;
+  gap: 16px;
+}
+.wb1125 .ledger-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--text);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 3px 4px var(--drop);
+}
+.wb1125 .ledger-stats div {
+  padding: 12px 18px;
+  border-right: 1px solid var(--line);
+}
+.wb1125 .ledger-stats div:last-child {
+  border: 0;
+}
+.wb1125 .ledger-stats strong {
+  display: block;
+  font: 800 27px var(--serif);
+}
+.wb1125 .ledger-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  padding: 15px 12px;
+  text-align: center;
+  font-size: 12px;
+}
+.wb1125 .ledger-bars span {
+  display: block;
+  min-height: 20px;
+  overflow-wrap: anywhere;
+}
+.wb1125 .ledger-bars > div > div {
+  height: 90px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  border-bottom: 1px solid var(--strong);
+}
+.wb1125 .ledger-bars i {
+  width: min(50%, 28px);
+  background: var(--accent-ink);
+}
+.wb1125 .ledger-bars [data-current] i {
+  background: var(--brick);
+}
+@media (max-width: 730px) {
+  .wb1125 .ledger-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .wb1125 .ledger-bars {
+    gap: 2px;
+  }
+  .wb1125 .months {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .wb1125 .months button {
+    font-size: 11px;
+  }
+}
+.wb1125 .ledger-nav-panel {
+  display: grid;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.wb1125 .ledger-nav-panel .side-brand,
+.wb1125 .ledger-nav-panel .side-foot {
+  display: none;
+}
+.wb1125 .recipe-switchbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: min(100%, 200px);
+}
+.wb1125 .recipe-switchbar input {
+  flex: 1;
+  min-width: 0;
+}
+.wb1125 .catalog-toolbar {
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.wb1125 .catalog-toolbar .wb-search {
+  max-width: none;
+  border: 0;
+}
+.wb1125 .product-source {
+  border-inline: 0;
+}
+.wb1125 .product-source table {
+  min-width: 1420px;
+}
+.wb1125 .product-source tbody tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+.wb1125 .product-source tbody tr:is(:hover, :focus) > :first-child {
+  background: var(--head);
+}
+.wb1125 .product-source thead tr > :first-child {
+  left: 0;
+  z-index: 3;
+  background: var(--forest);
+}
+.wb1125 .product-source tbody :is(th, td) {
+  height: 36px;
+}
+.wb1125 .product-source .source-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wb1125 .recipe-directory th {
+  max-width: 300px;
+}
+.wb1125 .recipe-directory tbody th button {
+  text-align: left;
+  justify-content: flex-start;
+}
+.wb1125 .recipe-composer .recipe-main-fields {
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(100px, 1fr));
+}
+.wb1125 .recipe-composer summary {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 6px 0;
+  min-height: 0;
+  line-height: 1.45;
+}
+.wb1125 .recipe-detail,
+.wb1125 .recipe-directory {
+  min-width: 0;
+}
+.wb1125 .recipe-workspace .recipe-stack {
+  display: block;
+}
+.wb1125 .demand-sheet .ledger-bar .account-tabs {
+  max-width: none;
+}
+.wb1125 .ledger-switch button[aria-pressed='true'],
+.wb1125 .months button[aria-pressed='true'] {
+  background: var(--forest);
+  color: var(--letter);
+  box-shadow: none;
+}
+@media (max-width: 600px) {
+  .wb1125 .recipe-composer .recipe-main-fields {
+    grid-template-columns: 1fr;
+  }
+}
+.wb1125 .plan-toolbar {
+  display: flex;
+  align-items: stretch;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.wb1125 .plan-toolbar .account-tabs {
+  flex: 1;
+}
+.wb1125 .plan-toolbar .add-plan {
+  align-self: center;
+  margin: 4px 8px;
+  white-space: nowrap;
+}
+.wb1125 .finance-sheet .total-caption > span {
+  display: inline-block;
+  position: sticky;
+  left: 6px;
+  white-space: nowrap;
+}
+.wb1125 .finance-sheet .total-caption small {
+  color: var(--muted);
+  font: 500 11px var(--sans);
+}
+@media (max-width: 730px) {
+  .wb1125 .finance-sheet tfoot tr > .total-caption {
+    left: calc(0px - var(--price-width) - var(--metric-width));
+  }
+}
+.wb1125 .recipe-ratio-scroll {
+  overflow: auto;
+}
+.wb1125 .recipe-ratio-scroll table {
+  min-width: 840px;
+  width: 100%;
+}
+.wb1125 .recipe-ratio-scroll tr > :first-child {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  z-index: 1;
+}
+.wb1125 .recipe-ratio-scroll thead th:first-child {
+  background: var(--forest);
+  color: var(--letter);
+  z-index: 3;
+}
+.wb1125 .recipe-ratio-scroll input {
+  width: 100%;
+  min-width: 42px;
+  text-align: right;
+}
+.wb1125 .product-source table {
+  table-layout: auto;
+  width: 100%;
+  min-width: 0;
+}
+.wb1125 .product-source :is(td, th) {
+  width: 1%;
+  white-space: nowrap;
+}
+.wb1125 .product-source .source-value {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.wb1125 .product-source :is([data-field='fullName'], [data-field='shortName']) {
+  width: auto;
+  min-width: 14em;
+}
+.wb1125 .product-source [data-field='fullName'] {
+  min-width: 22em;
+}
+.wb1125
+  .product-source
+  :is([data-field='fullName'], [data-field='shortName'])
+  .source-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wb1125 dialog.product-drawer {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(600px, calc(100vw - 26px));
+  height: fit-content;
+  max-height: calc(100dvh - 12px);
+  overflow: hidden;
+  border-radius: 0;
+  border-width: 0 0 1px 1px;
+}
+.wb1125 dialog.product-drawer .wb-editor {
+  overflow-y: auto;
+}
+.wb1125 dialog.product-drawer::backdrop {
+  background: rgb(20 28 23 / 28%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wb1125 dialog.product-drawer[open] {
+    animation: drawer-enter 0.16s ease-out;
+  }
+  @keyframes drawer-enter {
+    from {
+      transform: translateX(32px);
+      opacity: 0.75;
+    }
+  }
+}
+@media (max-width: 730px) {
+  .wb1125 .press-scene {
+    display: block;
+    min-width: 28px;
+  }
+  .wb1125 .press-art {
+    max-width: 70px;
+    max-height: 32px;
+    right: 0;
+  }
+}
+.wb1125 .recipe-components tr[data-line] > td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+.wb1125 .recipe-components thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+.wb1125 .product-drawer .dialog-title {
+  flex: none;
+  gap: 12px;
+}
+.wb1125 .product-drawer .dialog-title h2 {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wb1125 .dialog-title h2[tabindex='-1']:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: -3px 0 var(--accent);
+}
+@media (forced-colors: active) {
+  .wb1125 .dialog-title h2[tabindex='-1']:focus-visible {
+    outline-color: Highlight;
+  }
+}
+.wb1125 .product-edit-action {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.wb1125 .product-reader {
+  padding: 16px 22px;
+  min-height: 0;
+  overflow: auto;
+}
+.wb1125 .product-drawer .product-card-form {
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+.wb1125 .product-drawer .editor-footer {
+  flex: none;
+}
+.wb1125 .product-facts {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.wb1125 .product-facts .product-fullname {
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  margin: 0;
+}
+.wb1125 .product-facts h3 {
+  font: 650 14px/1.5 var(--sans);
+  margin: 0 0 8px;
+}
+.wb1125 .product-facts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+.wb1125 .product-facts .product-codes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+.wb1125 .product-facts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.wb1125 .product-facts dd {
+  margin: 1px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.wb1125 .product-facts > section,
+.wb1125 .product-source-facts {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.wb1125 .product-source-facts summary {
+  width: fit-content;
+  color: var(--muted);
+}
+.wb1125 .product-source-facts[open] dl {
+  margin-top: 8px;
+}
+@media (max-width: 500px) {
+  .wb1125 .product-reader,
+  .wb1125 .product-drawer .dialog-title {
+    padding: 12px 14px;
+  }
+  .wb1125 .product-facts {
+    gap: 12px;
+  }
+  .wb1125 .product-facts .product-codes {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  }
+  .wb1125 .product-facts .product-key-facts {
+    grid-template-columns: auto 1fr 1fr;
+  }
+}
+/* The caption tracks the sheet scroller inside the merged footer cell. */
+.wb1125 .finance-sheet tfoot th.total-caption {
+  overflow: visible;
+}
+
+.wb1125 dialog.recipe-drawer {
+  width: min(1040px, calc(100vw - 26px));
+}
+.wb1125 .recipe-directory tbody tr {
+  cursor: pointer;
+}
+.wb1125 .recipe-directory tbody tr:is(:hover, :focus-visible) > * {
+  background: var(--head);
+}
+.wb1125 .recipe-directory tbody tr:focus-visible {
+  outline-offset: -2px;
+}
+.wb1125 .recipe-directory tbody th {
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wb1125 .recipe-reader,
+.wb1125 .recipe-edit-body {
+  overflow: auto;
+  padding: 12px clamp(12px, 2vw, 22px);
+  min-height: 0;
+}
+.wb1125 .recipe-reader > details {
+  margin-top: 12px;
+}
+.wb1125 .recipe-overview {
+  margin: 0 0 12px;
+}
+.wb1125 .recipe-read-lines table {
+  min-width: 650px;
+  width: 100%;
+}
+.wb1125 .recipe-read-lines tbody th {
+  text-align: left;
+}
+.wb1125 .recipe-read-lines small {
+  display: block;
+  color: var(--muted);
+}
+.wb1125 .recipe-drawer .recipe-detail,
+.wb1125 .recipe-drawer .recipe-composer {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+.wb1125 .recipe-drawer .editor-footer {
+  display: block;
+  padding: 8px 14px;
+}
+.wb1125 .recipe-drawer .recipe-save {
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.wb1125 .recipe-read-lines tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
+  max-width: min(220px, 38vw);
+  white-space: normal;
+}
+.wb1125 .recipe-read-lines thead th:first-child {
+  z-index: 4;
+  background: var(--forest);
+}

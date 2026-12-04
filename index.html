@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <style>html{background:#fafaf8}html[data-theme=dark]{background:#08090b}</style>
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('fcst-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      } catch {}
+    </script>
     <title>FCST · 销售预测工作台</title>
     <link
       rel="icon"

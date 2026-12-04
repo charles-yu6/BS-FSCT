@@ -1,6 +1,8 @@
+import { materialLabel } from './meeting-catalog'
 import React, { useState } from 'react'
 import {
   Boxes,
+  Eye,
   ChevronLeft,
   ChevronRight,
   Pencil,
@@ -8,7 +10,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { categories, format, uid } from './model'
+import { format, monthComponents, months, uid } from './model'
 import { Dialog, IconButton } from './controls'
 const variants = () => [
   { id: uid(), name: '滋润', ratio: 0.6 },
@@ -18,7 +20,7 @@ const component = (variant = '') => ({
   id: uid(),
   sku: '',
   name: '',
-  category: 'FG',
+  category: '',
   qty: 1,
   price: '',
   variant,
@@ -37,7 +39,19 @@ function newBundle() {
     components: [component(split[0].id), component(split[1].id)],
   }
 }
-function Editor({ initial, existing, onSave, onClose, onDelete, used }) {
+function componentRoles(c, offers) {
+  const sku = c.sku.trim()
+  const name = c.name.trim()
+  const named = offers.filter(o => name && (o.shortName === name || o.fullName === name))
+  const matches = sku
+    ? offers.filter(o => o.omsCode === sku && (!named.length || named.includes(o)))
+    : named
+  if (matches.length !== 1) return []
+  if (matches[0]['类别'] === '中小样') return ['POSM1']
+  return matches[0]['类别'] === '产品' ? ['FG', 'FOC'] : []
+}
+
+function Editor({ initial, existing, offers, onSave, onClose, onDelete, used }) {
   const [draft, set] = useState(() => structuredClone(initial))
   const [error, fail] = useState(''),
     [deleting, confirmDelete] = useState(false)
@@ -53,6 +67,15 @@ function Editor({ initial, existing, onSave, onClose, onDelete, used }) {
         item.id === id ? { ...item, ...values } : item,
       ),
     )
+  function rolesFor(c) {
+    const roles = componentRoles(c, offers)
+    if (roles.length) return roles
+    // An unchanged legacy component keeps its recorded role when editing other fields.
+    const previous = existing && initial.components.find(item => item.id === c.id)
+    return previous && c.sku === previous.sku && c.name === previous.name && previous.category
+      ? [previous.category] : []
+  }
+  const roles = draft.components.map(rolesFor)
   function close() {
     if (JSON.stringify(draft) !== JSON.stringify(initial)) confirmDiscard(true)
     else onClose()
@@ -79,6 +102,13 @@ function Editor({ initial, existing, onSave, onClose, onDelete, used }) {
     ) {
       fail('请填写规格名，两项比例相加须为 1。')
       return
+    }
+    for (const [i, c] of draft.components.entries()) {
+      if (!roles[i].includes(c.category)) {
+        const reason = roles[i].length ? '请选择用途。' : '用途待核，请核对商品源编码或品名。'
+        fail('第 ' + (i + 1) + ' 个组件' + reason)
+        return
+      }
     }
     const optional = (v) => (v === '' || v == null ? null : Number(v))
     onSave({
@@ -115,6 +145,7 @@ function Editor({ initial, existing, onSave, onClose, onDelete, used }) {
                 套装名
                 <input
                   autoFocus
+                  data-dialog-start
                   required
                   value={draft.name}
                   onChange={(e) => change('name', e.target.value)}
@@ -273,6 +304,7 @@ function Editor({ initial, existing, onSave, onClose, onDelete, used }) {
                             onChange={(e) =>
                               patch('components', c.id, {
                                 [key]: e.target.value,
+                                category: '',
                               })
                             }
                           />
@@ -281,15 +313,16 @@ function Editor({ initial, existing, onSave, onClose, onDelete, used }) {
                       <td>
                         <select
                           aria-label={'类别 ' + (i + 1)}
-                          value={c.category}
+                          value={roles[i].includes(c.category) ? c.category : ''}
                           onChange={(e) =>
                             patch('components', c.id, {
                               category: e.target.value,
                             })
                           }
                         >
-                          {categories.map((v) => (
-                            <option key={v}>{v}</option>
+                          <option value="">{(c.sku || c.name) && !roles[i].length ? '用途待核' : '用途待选'}</option>
+                          {roles[i].map((v) => (
+                            <option key={v} value={v}>{materialLabel(v)}</option>
                           ))}
                         </select>
                       </td>
@@ -407,7 +440,70 @@ function Editor({ initial, existing, onSave, onClose, onDelete, used }) {
     </Dialog>
   )
 }
-export function Library({ library, rows, onSave, onDelete }) {
+function SourceRecipe({ bundle, onClose }) {
+  const [month, select] = useState(Object.keys(bundle.monthly)[0])
+  const recipe = bundle.monthly[month]
+  const components = monthComponents(bundle, month)
+  return (
+    <Dialog title={bundle.name + ' · 月度源表参数'} onClose={onClose} wide>
+      <label>
+        月份{' '}
+        <select value={month} onChange={(e) => select(e.target.value)}>
+          {months.map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+      </label>
+      {recipe ? (
+        <>
+          <p>
+            {bundle.channel} · RSP {recipe.rsp ?? ''} · 源表 {month} 第{' '}
+            {recipe.headers.join('、')} 行
+          </p>
+          {!!recipe.conflicts.length && (
+            <p>
+              同月原表配方存在差异，{recipe.conflicts.length} 个组件待核准。
+            </p>
+          )}
+          <div className="lib-scroll">
+            <table className="lib-table">
+              <thead>
+                <tr>
+                  {['类目', '商家编码', '品名', '每套件数', '比例'].map(
+                    (key) => (
+                      <th key={key}>{key}</th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {components.map((c) => (
+                  <tr key={c.id}>
+                    <td>{materialLabel(c.category)}</td>
+                    <td>{c.sku}</td>
+                    <td>{c.name}</td>
+                    <td>{c.qty ?? ''}</td>
+                    <td>{c.ratio == null ? '' : format(c.ratio)}</td>
+                  </tr>
+                ))}
+                {recipe.conflicts.map((index) => {
+                  const c = bundle.components[index]
+                  return <tr key={'pending-' + index}>
+                    <td>{materialLabel(c.category)}</td><td>{c.sku}</td><td>{c.name}</td>
+                    <td colSpan={2}>同月配方待核准</td>
+                  </tr>
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : (
+        <p>当月无源表机制。</p>
+      )}
+    </Dialog>
+  )
+}
+export function Library({ library, rows, offers = [], onSave, onDelete }) {
   const [q, query] = useState(''),
     [page, paginate] = useState(0),
     [edit, setEdit] = useState(null)
@@ -466,7 +562,7 @@ export function Library({ library, rows, onSave, onDelete }) {
                 <td>{b.channel}</td>
                 <td>{b.components.length}</td>
                 <td>
-                  {b.variants.length
+                  {b.monthly ? '按月' : b.variants.length
                     ? b.variants
                         .map((v) => format(v.ratio * 100) + '%')
                         .join(' / ')
@@ -475,10 +571,10 @@ export function Library({ library, rows, onSave, onDelete }) {
                 <td>{format(b.rsp)}</td>
                 <td>
                   <IconButton
-                    label={'编辑 ' + b.name + ' ' + (b.source || '')}
+                    label={(b.monthly ? '查看月度参数 ' : '编辑 ') + b.name + ' ' + (b.source || '')}
                     onClick={() => setEdit(b)}
                   >
-                    <Pencil size={15} />
+                    {b.monthly ? <Eye size={15} /> : <Pencil size={15} />}
                   </IconButton>
                 </td>
               </tr>
@@ -507,10 +603,12 @@ export function Library({ library, rows, onSave, onDelete }) {
           </IconButton>
         </div>
       </div>
-      {edit && (
+      {edit?.monthly && <SourceRecipe bundle={edit} onClose={() => setEdit(null)} />}
+      {edit && !edit.monthly && (
         <Editor
           initial={edit}
           existing={existing}
+          offers={offers}
           used={rows.some((r) => r.bundleId === edit.id)}
           onClose={() => setEdit(null)}
           onSave={(b) => {

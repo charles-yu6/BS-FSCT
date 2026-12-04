@@ -1,0 +1,55 @@
+export const products = [
+  ['a', '示例主品', 'FG/FOC', 20, 0],
+  ['b', '示例滋润水', 'POSM1', 3, 8, '国产', '滋润', '水'],
+  ['c', '示例滋润乳', 'POSM1', 4, 20, '国产', '滋润', '乳'],
+  ['d', '示例清爽样', 'POSM1', 6, null],
+  ['e', '示例参考正装', 'FOC', 11, 10],
+  ['f', '示例进口滋润乳', 'POSM1', 4, 2, '进口', '滋润', '乳'],
+  ['g', '示例进口面霜', 'POSM1', 7, 3, '进口'],
+].map(
+  (
+    [
+      id,
+      shortName,
+      category,
+      rrp,
+      sfdy,
+      origin = '',
+      texture = '',
+      pairType = '其他',
+    ],
+    i,
+  ) => ({
+    id,
+    shortName,
+    category,
+    rrp,
+    sfdy,
+    origin,
+    texture,
+    pairType,
+    omsCode: 'DEMO-' + id,
+    gcode: i < 2 ? 'DEMO-DUP' : 'DEMO-G' + i,
+    dmdUnit: 'DEMO-D' + i,
+  }),
+)
+export const recipe = {
+  id: 'manual',
+  name: '示例机制',
+  campaign: '示例活动',
+  channel: '通用',
+  coupon: 2,
+  rsp: 20,
+  variants: [
+    { id: 'v1', name: '滋润', share: 60 },
+    { id: 'v2', name: '清爽', share: 40 },
+  ],
+  shares: { Feb: { v1: 25, v2: 75 } },
+  lines: [
+    { sku: 'a', role: 'FG', qty: 1, group: '' },
+    { sku: 'e', role: 'FOC', qty: 1, group: '' },
+    { sku: 'b', role: 'POSM1', qty: 2, group: 'v1' },
+    { sku: 'c', role: 'POSM1', qty: 1, group: 'v1' },
+    { sku: 'd', role: 'POSM1', qty: 2, group: 'v2' },
+  ],
+}
