@@ -14,3 +14,34 @@ data/kol-bb.local.json
 fcst-backup-*.json
 __pycache__/
 .charles-watch/
+
+# Private runtime snapshots and source workbooks, at any depth
+**/*.local.json
+**/*.local.json.*
+*.xls
+*.xlsb
+*.xltx
+*.xltm
+*.ods
+*.csv
+*.tsv
+*.zip
+
+# Credentials and local authentication state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+**/session.json
+**/cookies.json
+**/credentials.json
+
+# Private preview staging and review-demo bundles (never public repository assets)
+private/
+local-data/
+public/data/
+preview-data/
+real-source-import/
+miaoda-review-demo*/
+CPB-Forecast-business-review-demo*.zip

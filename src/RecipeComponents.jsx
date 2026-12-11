@@ -101,13 +101,18 @@ export function RecipeComponents({ recipe, products, change }) {
                       aria-label="组件用途"
                       required
                       value={line.role}
-                      onChange={(e) => patch({ role: e.target.value })}
+                      onChange={(e) => patch({ role: e.target.value, valueRole: undefined })}
                     >
                       <option value="">选择用途</option>
                       {roles.map((role) => (
                         <option key={role}>{role}</option>
                       ))}
                     </select>
+                    {line.role === 'POSM1' && <select aria-label="券前价值用途"
+                      value={line.valueRole === 'unknown' ? '' : line.valueRole || ''} onChange={e => patch({ valueRole: e.target.value || 'unknown' })}>
+                      <option value="">价值用途待确认</option><option value="gift">计入赠品</option>
+                      <option value="exclude">包材等 · 排除</option>
+                    </select>}
                   </td>
                   <td>
                     <select
@@ -144,7 +149,7 @@ export function RecipeComponents({ recipe, products, change }) {
                       aria-label="每套 qty"
                       type="number"
                       min="0"
-                      step="any"
+                      step="1"
                       required
                       value={line.qty ?? ''}
                       onChange={(e) =>

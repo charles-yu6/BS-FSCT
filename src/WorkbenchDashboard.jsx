@@ -1,3 +1,4 @@
+import { sumSkuUnits } from './unit-count.js'
 import React, { useMemo, useState } from 'react'
 import { Dashboard } from './Dashboard'
 import { months } from './model'
@@ -19,6 +20,8 @@ export function WorkbenchDashboard({ book, projected, onLocate, month }) {
     const mechanisms = book.recipes
       .map((r) => ({
         name: r.name,
+        wholeUnits: sumSkuUnits(months.flatMap(m => blocks[m].filter(b=>b.ref===r.id).flatMap(b=>b.lines)),
+          line=>line.product.omsCode, line=>line.demand),
         values: months.map((m) =>
           sum(
             blocks[m]
@@ -32,7 +35,7 @@ export function WorkbenchDashboard({ book, projected, onLocate, month }) {
   }, [book.recipes, projected])
   const selected = new Set(
     channels.flatMap((c) =>
-      book.plans[c]
+      (book.plans[c] || [])
         .filter((r) => r.kind === 'bundle' && r.ref)
         .map((r) => r.ref),
     ),
@@ -42,11 +45,7 @@ export function WorkbenchDashboard({ book, projected, onLocate, month }) {
   const roles = ['FG', 'FOC', 'POSM1']
   const blocks = projected.blocks[month]
   const quantity = (bs, role) =>
-    sum(
-      bs.flatMap((b) =>
-        b.lines.filter((l) => l.role === role).map((l) => l.demand),
-      ),
-    )
+    sumSkuUnits(bs.flatMap(b=>b.lines.filter(l=>l.role===role)), l=>l.product.omsCode, l=>l.demand)
   function amount(bs) {
     const total = sum(bs.map((b) => b.nso))
     return total == null ? null : total / 1000

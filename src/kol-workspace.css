@@ -1,0 +1,48 @@
+.wb1125 .kol-workspace { display: grid; gap: 14px; min-width: 0; }
+.wb1125 .kol-workspace .planner-panel { margin: 0; }
+.wb1125 .kol-filters,.wb1125 .kol-totals,.wb1125 .kol-subhead { display:flex; flex-wrap:wrap; align-items:end; gap:10px 16px; }
+.wb1125 .kol-filters label,.wb1125 .kol-actual>div { display:grid; font-size:12px; gap:3px; color:var(--muted); }
+.wb1125 .kol-filters :is(input,select) { max-width:100%; background:var(--field); color:var(--text); padding:5px 7px; border:1px solid var(--line); border-radius:2px; }
+.wb1125 .kol-totals { padding:4px 0 12px; font-size:13px; }
+.wb1125 .kol-totals b,.wb1125 .kol-actual b { color:var(--text); }
+.wb1125 .kol-note,.wb1125 .kol-legacy p { color:var(--muted); font-size:13px; margin:8px 0; }
+.wb1125 .kol-subhead { justify-content:space-between; align-items:center; }
+.wb1125 .kol-subhead h3 { margin:10px 0; }
+.wb1125 .kol-allocation { border-top:1px solid var(--line); padding:10px 0; }
+.wb1125 .kol-allocation .planner-fields label { min-width:90px; }
+.wb1125 .kol-actual { margin-top:8px; }
+.wb1125 .kol-error { color:var(--red); }
+
+.wb1125 .kol-workspace .planner-scroll table :is(thead, tbody) :is(th, td) {
+  text-align: left;
+  padding-inline: 8px;
+  vertical-align: middle;
+}
+.wb1125 .kol-workspace .kol-stock-table :is(thead, tbody) tr > :not(:first-child),
+.wb1125 .kol-workspace .kol-component-table :is(thead, tbody) tr > :nth-child(n+3),
+.wb1125 .kol-workspace .kol-session-table :is(thead, tbody) tr > :nth-child(n+4) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.wb1125 .kol-workspace .planner-scroll input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  padding-inline: 4px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  border-color: color-mix(in srgb, var(--line) 45%, transparent);
+  background: transparent;
+}
+.wb1125 .kol-workspace .planner-scroll input[type="number"]::-webkit-inner-spin-button,
+.wb1125 .kol-workspace .planner-scroll input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.wb1125 .kol-workspace .planner-scroll input[type="number"]:hover { border-color: var(--line); }
+.wb1125 .kol-workspace .planner-scroll input[type="number"]:focus {
+  border-color: var(--accent);
+  background: var(--paper);
+}

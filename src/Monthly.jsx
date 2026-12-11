@@ -1,3 +1,4 @@
+import { ceilUnits, formatUnits, sumSkuUnits } from './unit-count.js'
 import { materialLabel } from './meeting-catalog'
 import React, { useState } from 'react'
 import {
@@ -20,16 +21,16 @@ function EditNumber({ label, value, base, edited, disabled, change }) {
       className={'month-number ' + (edited ? 'edited' : '')}
       title={
         edited
-          ? '手改值，清空可恢复 ' + format(base)
-          : '清空可恢复 ' + format(base)
+          ? '手改值，清空可恢复 ' + formatUnits(base)
+          : '清空可恢复 ' + formatUnits(base)
       }
       type="number"
       min="0"
       step="any"
       disabled={disabled}
-      value={typing ?? value ?? ''}
+      value={typing ?? ceilUnits(value) ?? ''}
       onFocus={(e) => {
-        setTyping(String(value ?? ''))
+        setTyping(String(ceilUnits(value) ?? ''))
         e.target.select()
       }}
       onChange={(e) => {
@@ -49,7 +50,7 @@ export function Monthly({ book, month, setMonth, onEdit }) {
       b.lines.filter((l) => l.demand != null).map((l) => l.component.category),
     ),
   )
-  const quantity = (v) => (sourceRecipes && v == null ? '' : format(v))
+  const quantity = v => formatUnits(v,sourceRecipes ? '' : '—')
   const sourced = (book.run || []).filter((b) => b.name)
   const unbound = sourced.filter((b) => !b.bundle).length
   const noQty = blocks.filter((b) => b.n == null).length
@@ -68,15 +69,11 @@ export function Monthly({ book, month, setMonth, onEdit }) {
         ))}
       </div>
       <StatStrip
-        entries={Object.entries(totals).map(([cat, value], i) => ({
+        entries={Object.keys(totals).map((cat, i) => ({
           label: materialLabel(cat) + ' 组件需求',
-          value: sourceRecipes
-            ? observedCategories.has(cat)
-              ? format(value)
-              : ''
-            : blocks.some((b) => b.n != null)
-              ? format(value)
-              : '—',
+          value: sourceRecipes && !observedCategories.has(cat) ? '' :
+            quantity(sumSkuUnits(blocks.flatMap(b=>b.lines.filter(l=>l.component.category===cat)),
+              l=>l.component.sku || l.component.id,l=>l.demand)),
           unit: '件',
           Icon: icons[i],
         }))}
@@ -202,7 +199,7 @@ export function Monthly({ book, month, setMonth, onEdit }) {
                               : '整套 × 1'}
                         </td>
                         <td>{format(c.price)}</td>
-                        <td title={String(b.n ?? '')}>{quantity(b.n)}</td>
+                        <td title={String(ceilUnits(b.n) ?? '')}>{quantity(b.n)}</td>
                         <td>
                           <EditNumber
                             key={line.key}
@@ -231,7 +228,7 @@ export function Monthly({ book, month, setMonth, onEdit }) {
                         <td
                           className="demand"
                           aria-label={'O ' + (idx + 1) + '-' + (j + 1)}
-                          title={String(line.demand ?? '')}
+                          title={String(ceilUnits(line.demand) ?? '')}
                         >
                           {quantity(line.demand)}
                         </td>

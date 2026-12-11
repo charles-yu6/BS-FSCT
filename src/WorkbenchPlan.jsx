@@ -1,3 +1,4 @@
+import { ceilUnits, formatUnits } from './unit-count.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { months, format } from './model'
 import { sum } from './delivery-model'
@@ -12,8 +13,8 @@ import { navigate } from './FinanceGrid'
 import { Dialog } from './controls'
 
 const number = (v) => (v == null ? '' : format(v))
-// 已发布 Unit 只在显示时取千分位整数；合计先加原始值再舍入。
-const integer = (v) => (v == null ? '' : Math.round(v).toLocaleString('en-US'))
+// 已发布 Unit 只在显示时取千分位整数；合计先加原始值再向上取整。
+const integer = (v) => (v == null ? '' : formatUnits(v))
 const totalMetrics = [
   [
     'NSO Total',
@@ -23,7 +24,7 @@ const totalMetrics = [
   [
     'Unit Total',
     '套＋件',
-    '当前渠道最近发布且仍匹配选品的销售量。套组按套、FG 单品按件，独立仅赠及套内组件不计入；先合计原数再取整。',
+    '当前渠道最近发布且仍匹配选品的销售量。套组按套、FG 单品按件，独立仅赠及套内组件不计入；先合计原数再向上取整。',
   ],
 ]
 const totalsLabels = totalMetrics.map(
@@ -126,6 +127,7 @@ export function WorkbenchPlan({
   applyRows,
   assign,
   addRow,
+  openMob,
   accountTabs,
   inspect,
   jump,
@@ -134,7 +136,7 @@ export function WorkbenchPlan({
   dataStamp,
   undoLog,
 }) {
-  const rows = book.plans[channel]
+  const rows = book.plans[channel] ?? []
   const [pendingOnly, filter] = useState(false)
   const [expanded, expand] = useState(null)
   const [selection, setSelection] = useState(null)
@@ -152,11 +154,11 @@ export function WorkbenchPlan({
       new Map(
         months.map((m) => [
           m,
-          new Map(
-            projected.blocks[m]
-              .filter((b) => b.channel === channel)
-              .map((b) => [b.id, b]),
-          ),
+          projected.blocks[m].filter(b=>b.channel===channel && !b.activityId).reduce((result,b)=>{
+            const id=b.sourceRowId||b.id, previous=result.get(id)
+            result.set(id,previous ? {...previous,n:previous.n+b.n} : b)
+            return result
+          },new Map()),
         ]),
       ),
     [projected, channel],
@@ -203,7 +205,7 @@ export function WorkbenchPlan({
   const visible = pendingOnly ? rows.filter(pending) : rows
   const rowIndex = useMemo(() => new Map(rows.map((r, i) => [r.id, i])), [rows])
   const publishedRows = useMemo(
-    () => new Map(publishedBook(book).plans[channel].map((r) => [r.id, r])),
+    () => new Map((publishedBook(book).plans[channel] ?? []).map((r) => [r.id, r])),
     [book, channel],
   )
   const amount = (r, m) => (giftPlan(r) ? r.qty?.[m] : r.inputNso?.[m]) ?? null
@@ -409,20 +411,20 @@ export function WorkbenchPlan({
         ...prefix,
         giftPlan(r) ? '赠送件数（件）' : 'NSO（千元）',
         rsp,
-        ...raw,
-        sum(raw),
+        ...(giftPlan(r) ? raw.map(ceilUnits) : raw),
+        giftPlan(r) ? ceilUnits(sum(raw)) : sum(raw),
       ])
       output.push([
         ...prefix,
         giftPlan(r) ? '赠送需求（件）' : 'Unit',
         rsp,
-        ...live,
-        sum(live),
+        ...live.map(ceilUnits),
+        ceilUnits(sum(live)),
       ])
     }
     totalsLabels.forEach((label, i) => {
       const values = totals[i]
-      output.push([channel, '', '', '', label, '', ...values, sum(values)])
+      output.push([channel, '', '', '', label, '', ...(i ? values.map(ceilUnits) : values), i ? ceilUnits(sum(values)) : sum(values)])
     })
     return output
   }
@@ -763,6 +765,7 @@ export function WorkbenchPlan({
     >
       <div className="plan-toolbar">
         {accountTabs}
+        <button type="button" onClick={openMob}>渠道 MOB 分配</button>
         <button
           className="add-plan"
           aria-label={'添加计划 · ' + channel}
@@ -879,7 +882,7 @@ export function WorkbenchPlan({
                     className="year-cell"
                     data-ro={r.name + ' · 全年输入合计'}
                   >
-                    {number(sum(raw))}
+                    {gift ? integer(sum(raw)) : number(sum(raw))}
                   </td>
                 </tr>
                 <tr className="unit-row unit-type">
@@ -890,7 +893,7 @@ export function WorkbenchPlan({
                   {months.map((m, i) => (
                     <td
                       key={m}
-                      title={quantities[i] ?? ''}
+                      title={ceilUnits(quantities[i]) ?? ''}
                       data-ro={r.name + ' · ' + m + ' 结果'}
                       aria-label={
                         m + (gift ? ' 已运行赠送需求' : ' 已发布销售量')
@@ -901,7 +904,7 @@ export function WorkbenchPlan({
                   ))}
                   <td
                     className="year-cell"
-                    title={sum(quantities) ?? ''}
+                    title={ceilUnits(sum(quantities)) ?? ''}
                     data-ro={r.name + ' · 全年已运行合计'}
                   >
                     {integer(sum(quantities))}
@@ -911,6 +914,7 @@ export function WorkbenchPlan({
                   <tr className="ledger-inline">
                     <td colSpan={16}>
                       <div>
+                        <span>预算场景 {r.scenario === 'extra' ? 'Extra' : 'Base'}</span>
                         {r.sourceAccount && (
                           <span>来源账号 {r.sourceAccount}</span>
                         )}

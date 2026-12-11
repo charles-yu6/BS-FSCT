@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { products, recipe } from './workbench-1125-fixture.mjs'
 import { workspaceKey } from '../src/workbench-1125.js'
 
-// B5 版画与印刷序列移植验收：六入口场景、侧栏打样、运行失败定位与修复、
-// 亮暗主题、1080px 无整页横向溢出。
+// Exercise the grouped desktop/mobile navigation alongside a failed and corrected plan run.
 export async function verifyPressScenes(browser, base) {
   const context = await browser.newContext({
+    colorScheme: 'light',
     viewport: { width: 1440, height: 1000 },
   })
   const errors = []
@@ -25,22 +25,29 @@ export async function verifyPressScenes(browser, base) {
     page.on('pageerror', (e) => errors.push(e.message))
     const nav = (name) => page.locator('nav').getByRole('button', { name, exact: true })
     await page.goto(base + '/?version=1125', { waitUntil: 'networkidle' })
-    await page.getByRole('heading', { name: '预测总表', exact: true }).waitFor()
+    await page.getByRole('heading', { name: '目标计划', exact: true }).waitFor()
 
-    // 六个入口各自亮出自己的版画场景。
-    const scenes = { 预测总表: 'plan', 分月明细: 'monthly', 看板: 'board', 交付: 'delivery', 机制拼法: 'recipes', 商品数据源: 'products' }
-    for (const [tab, scene] of Object.entries(scenes)) {
-      await nav(tab).click()
-      const art = page.locator('.press-art[data-scene="' + scene + '"]')
-      await art.waitFor()
-      assert.equal(await art.getAttribute('hidden'), null, tab + ' scene visible')
-      assert.equal(await page.locator('.press-art:not([hidden])').count(), 1, tab + ' only one scene')
+    const groups = [
+      ['工作流程', ['目标计划','活动排期','月度需求','库存备货']],
+      ['基础资料', ['商品库','机制库']],
+      ['版本记录', ['历史版本']],
+    ]
+    for (const [section, destinations] of groups) {
+      const group = page.getByRole('navigation', { name: section, exact: true })
+      for (const tab of destinations) {
+        const button = group.getByRole('button', { name: tab, exact: true })
+        await button.click()
+        await page.getByRole('heading', { level: 1, name: tab, exact: true }).waitFor()
+        assert.equal(await button.getAttribute('aria-current'), 'page')
+        assert.equal(await page.locator('nav button[aria-current="page"]').count(), 1)
+      }
     }
-    await page.locator('.side-foot .proof-print').waitFor()
+    assert.equal(await page.getByRole('navigation', { name: '原始资料', exact: true }).count(), 0)
 
     // 运行失败：错误格定位 + 内联原因，两渠道已运行结果不动。
     const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).planRun, workspaceKey)
-    await nav('预测总表').click()
+    await nav('目标计划').click()
+    await page.getByRole('button',{name:'年度计划',exact:true}).click()
     await page.getByRole('tab', { name: /^KOL/ }).click()
     await page
       .getByRole('button', { name: '运行全部计划', exact: true })
@@ -65,21 +72,48 @@ export async function verifyPressScenes(browser, base) {
     await page.locator('.mast .status').filter({ hasText: '已运行' }).waitFor()
     assert.equal(await page.locator('.plan-error').count(), 0)
 
-    // 亮暗主题下版画仍在。
     await page.getByRole('button', { name: '切换暗色', exact: true }).click()
+    await page.reload()
+    await page.getByRole('heading', { level: 1, name: '目标计划', exact: true }).waitFor()
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
-    assert.equal(await page.locator('.press-art:not([hidden])').count(), 1)
+    assert.equal(await nav('目标计划').getAttribute('aria-current'), 'page')
     await page.getByRole('button', { name: '切换亮色', exact: true }).click()
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
 
-    // 1080px：无整页横向溢出。
+    async function noOverflow(width) {
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      assert.ok(overflow <= 1, 'no page-level horizontal overflow at ' + width + 'px, got ' + overflow)
+    }
     await page.setViewportSize({ width: 1080, height: 600 })
-    await page.evaluate(() => new Promise(requestAnimationFrame))
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    assert.ok(overflow <= 1, 'no page-level horizontal overflow at 1080px, got ' + overflow)
+    await noOverflow(1080)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: '打开导航', exact: true }).click()
+    const mobileNav = page.getByRole('dialog', { name: '页面导航' })
+    await mobileNav.getByRole('navigation', { name: '工作流程' })
+      .getByRole('button', { name: '库存备货', exact: true }).click()
+    await page.getByRole('heading', { level: 1, name: '库存备货', exact: true }).waitFor()
+    assert.equal(await mobileNav.count(), 0)
+    await noOverflow(390)
+
+    const backup = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), workspaceKey)
+    await page.route('**/data/forecast-preview.local.json', route => route.fulfill({ json: {
+      backup, initialMonth: 'Nov', source: { title: '示例工作簿', sheets: [
+        { id: 'sample', name: '计划示例', rows: 1, columns: 1, file: 'sample-sheet.json', hidden: false },
+      ] },
+    } }))
+    await page.route('**/data/sample-sheet.json', route =>
+      route.fulfill({ json: { rows: [[1, [[1, '示例标题']]]] } }))
+    await page.goto(base + '/?case=cpb-nov')
+    await page.getByRole('heading', { level: 1, name: '目标计划', exact: true }).waitFor()
+    await page.getByRole('button', { name: '打开导航', exact: true }).click()
+    await mobileNav.getByRole('navigation', { name:'版本记录' })
+      .getByRole('button', { name:'历史版本', exact:true }).click()
+    await page.getByRole('heading',{level:1,name:'历史版本',exact:true}).waitFor()
+    await noOverflow(390)
 
     assert.deepEqual(errors, [])
   } finally {
     await context.close()
   }
-  console.log('PASS · 版画六场景/打样侧栏/失败定位修复/亮暗主题/1080px 无整页溢出')
+  console.log('PASS · 分组导航/移动端版本记录/失败定位修复/亮暗主题/桌面与移动端无整页溢出')
 }

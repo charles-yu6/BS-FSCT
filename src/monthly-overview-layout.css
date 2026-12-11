@@ -1,0 +1,31 @@
+.wb1125 .month-demand-period { margin:0 0 10px; }
+.wb1125 .month-demand-period .monthbar { margin-top:0; }
+.wb1125 .month-demand-overview { min-width:0; margin:0 0 14px; padding:12px 16px; border:1px solid var(--line); background:var(--paper); }
+.wb1125 .month-overview-heading { display:flex; align-items:baseline; gap:10px; margin-bottom:9px; }
+.wb1125 .month-overview-heading strong { font-size:13px; font-weight:600; }
+.wb1125 .month-overview-heading span { color:var(--muted); font-size:11px; }
+.wb1125 .month-channel-overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.wb1125 .month-channel-overview article { min-width:0; padding:0 12px 0 0; }
+.wb1125 .month-channel-overview article+article { border-left:1px solid var(--line); padding-left:14px; }
+.wb1125 .month-channel-overview h3 { margin:0 0 7px; font:500 12px/1.4 var(--sans); }
+.wb1125 .month-channel-overview dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0; }
+.wb1125 .month-channel-overview dt { color:var(--muted); font-size:10px; white-space:nowrap; }
+.wb1125 .month-channel-overview dd { margin:3px 0 0; font-size:13px; line-height:1.4; font-variant-numeric:tabular-nums; }
+.wb1125 .month-overview-secondary { display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px 20px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line); }
+.wb1125 .month-overview-secondary details { min-width:0; font-size:11px; color:var(--muted); }
+.wb1125 .month-overview-secondary details[open] { flex-basis:100%; }
+.wb1125 .month-overview-secondary summary { cursor:pointer; width:max-content; max-width:100%; }
+.wb1125 .month-overview-scroll { margin-top:10px; max-width:100%; overflow:auto; }
+.wb1125 .month-overview-scroll table { width:100%; min-width:690px; border-collapse:collapse; font-size:12px; }
+.wb1125 .month-overview-scroll :is(th,td) { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); font-weight:400; }
+.wb1125 .month-overview-scroll :is(th,td):last-child { text-align:right; white-space:nowrap; }
+.wb1125 .month-overview-scroll thead th { color:var(--muted); background:var(--panel); }
+.wb1125 .month-scenario-notes { display:grid; gap:4px; margin-top:8px; }
+.wb1125 .month-scenario-notes p { margin:0; }
+.wb1125 .month-draft-details ul { margin:9px 0 0; padding-left:18px; }
+.wb1125 .month-draft-details li { margin:5px 0; }
+.wb1125 .month-draft-details li span { display:block; }
+@media(max-width:760px) {
+  .wb1125 .month-channel-overview { grid-template-columns:1fr; gap:10px; }
+  .wb1125 .month-channel-overview article+article { border-left:0; border-top:1px solid var(--line); padding:9px 0 0; }
+}

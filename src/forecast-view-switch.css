@@ -1,0 +1,8 @@
+.wb1125 .forecast-view-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin:16px 0 2px; }
+.wb1125 .forecast-view-switch { display:flex; flex-wrap:wrap; border:1px solid var(--line); background:var(--paper); }
+.wb1125 .forecast-view-switch button { min-height:38px; padding:8px 15px; border:0; border-radius:0; background:transparent; color:var(--muted); font-size:13px; }
+.wb1125 .forecast-view-switch button+button { border-left:1px solid var(--line); }
+.wb1125 .forecast-view-switch button[aria-pressed=true] { color:var(--accent-ink); background:var(--panel); box-shadow:inset 0 -2px var(--accent); font-weight:600; }
+.wb1125 .forecast-view-toolbar .forecast-history-link { padding:5px 8px; font-size:11px; }
+.wb1125 .forecast-metric-note { color:var(--muted); font-size:11px; }
+@media(max-width:600px) { .wb1125 .forecast-view-switch { width:100%; } .wb1125 .forecast-view-switch button { flex:1; padding-inline:8px; font-size:11px; } }

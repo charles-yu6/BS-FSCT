@@ -1,3 +1,4 @@
+import { formatUnits, sumSkuUnits } from './unit-count.js'
 import { materialLabel } from './meeting-catalog'
 import React, { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -88,7 +89,7 @@ function Ranks({ rows, unit, onSelect, tips, empty, total }) {
           ' · FY27 · ' +
           (r.value == null
             ? '件数口径未接入'
-            : formatNumber(r.value) +
+            : formatUnits(r.wholeUnits ?? r.value,'') +
               ' ' +
               unit +
               (total
@@ -131,7 +132,7 @@ function Ranks({ rows, unit, onSelect, tips, empty, total }) {
               )}
             </svg>
             <span className="rank-value">
-              {r.value == null ? '口径未接入' : formatNumber(r.value)}
+              {r.value == null ? '口径未接入' : formatUnits(r.wholeUnits ?? r.value,'')}
             </span>
           </>
         )
@@ -197,10 +198,10 @@ function Comparisons({ model, tips }) {
         <span className="compare-why">口径说明</span>
       </div>
       {sheetNames.map((name) => {
-        const s = model.sheets[name],
+        const s = model.sheets[name], planUnits = sumSkuUnits(s.products,p=>p.sku,p=>sum(p.quantities)),
           diff =
             s.total != null && s.sourceTotal != null
-              ? s.total - s.sourceTotal
+              ? planUnits - s.sourceTotal
               : null
         const desc =
           name +
@@ -208,7 +209,7 @@ function Comparisons({ model, tips }) {
           (diff == null
             ? '口径未接入'
             : '差值 ' +
-              formatNumber(diff) +
+              formatUnits(diff,'') +
               (s.sourceTotal
                 ? ' 件 · ' + formatNumber((diff / s.sourceTotal) * 100) + '%'
                 : ' 件'))
@@ -248,9 +249,9 @@ function Comparisons({ model, tips }) {
                   />
                 )}
               </svg>
-              {[s.total, s.sourceTotal, diff].map((v, i) => (
+              {[planUnits, s.sourceTotal, diff].map((v, i) => (
                 <span className="compare-num" key={i}>
-                  {v == null ? '口径未接入' : formatNumber(v)}
+                  {v == null ? '口径未接入' : i===1 ? formatNumber(v) : formatUnits(v,'')}
                 </span>
               ))}
               <small className="compare-why">
@@ -368,6 +369,10 @@ export function Dashboard({
     }
   }, [filter])
   const qty = useMemo(() => monthly(model.items, 'qty'), [model])
+  const categoryUnits = useMemo(()=>Object.fromEntries(categories.map(cat=>[cat,months.map((_,i)=>
+    sumSkuUnits(model.items.filter(p=>p.category===cat),p=>p.sku,p=>p.quantities[i]))])),[model])
+  const channelUnits = useMemo(()=>Object.fromEntries([...model.distribution.keys()].map(ch=>[ch,months.map((_,i)=>
+    sumSkuUnits(model.items,p=>p.sku,p=>p.channels.get(ch)?.[i]))])),[model])
   const nso = useMemo(() => monthly(model.items, 'nso'), [model])
   const dist = Object.fromEntries(model.distribution)
   const ranking = useMemo(() => {
@@ -403,7 +408,7 @@ export function Dashboard({
     return { rows: sorted.slice(0, 12), total: sum(sorted.map((r) => r.value)) }
   }, [model, filter])
   const mechanisms = model.mechanisms
-    .map((g, i) => ({ id: i + 1, name: g.name, value: sum(g.values) }))
+    .map((g, i) => ({ id: i + 1, name: g.name, value: sum(g.values), wholeUnits:g.wholeUnits }))
     .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity))
   if (model.unbound)
     mechanisms.push({
@@ -511,7 +516,7 @@ export function Dashboard({
                 </div>
               </div>
               <Plot label={label}
-                data={trend}
+                data={trend} countData={field === 'qty' ? categoryUnits : undefined}
                 series={available.filter((k) => !hidden.includes(k))}
                 unit={field === 'qty' ? '件' : '千元 NSO'}
                 axisLabel="月度趋势"
@@ -531,7 +536,7 @@ export function Dashboard({
             >
               <Legend label={label} series={chartCategories} />
               <Plot label={label}
-                data={qty}
+                data={qty} countData={categoryUnits}
                 series={chartCategories}
                 unit="件"
                 axisLabel="按月类目构成"
@@ -551,7 +556,7 @@ export function Dashboard({
             >
               <Legend series={chartChannels} />
               <Plot label={label}
-                data={dist}
+                data={dist} countData={channelUnits}
                 series={chartChannels}
                 unit="件"
                 axisLabel="按月渠道分布"

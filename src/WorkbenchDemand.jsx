@@ -1,9 +1,12 @@
+import { sumSkuUnits, ceilUnits } from './unit-count.js'
 import React, { useState } from 'react'
 import { Dialog } from './controls'
 import { months } from './model'
 import { sum } from './delivery-model'
 import { formatQty } from './workbench-1125'
 import { Delivery } from './Delivery'
+import { channelNames } from './activity-planning'
+import { procurementRows } from './forecast-stock'
 
 function Fact({ label, value }) {
   return (
@@ -26,7 +29,7 @@ export function ProductFacts({ product: p }) {
       <dl className="product-key-facts">
         <Fact label="Category" value={p.category} />
         <Fact label="源 RRP（元/件）" value={p.rrp} />
-        <Fact label="SF DY仓（件）" value={p.sfdy} />
+        <Fact label="SF DY仓（件）" value={p.sfdy == null ? null : formatQty(p.sfdy)} />
       </dl>
       <section>
         <h3>商品编码</h3>
@@ -82,7 +85,7 @@ export function DemandTrace({ title, entries, close }) {
                   '父行数量',
                   '件 / 套',
                   '分月比例',
-                  '需求原数（件）',
+                  '需求件数',
                 ].map((h) => (
                   <th key={h}>{h}</th>
                 ))}
@@ -94,7 +97,7 @@ export function DemandTrace({ title, entries, close }) {
                   <th>
                     {b.name}
                     <small>
-                      {b.channel} · {b.month}
+                      {channelNames[b.channel] || b.channel} · {b.month}
                     </small>
                   </th>
                   <td>
@@ -104,17 +107,17 @@ export function DemandTrace({ title, entries, close }) {
                   <td>{l.role}</td>
                   <td>{l.groupName}</td>
                   <td>
-                    {b.n} {b.cat === 'SINGLE' ? '件' : '套'}
+                    {formatQty(b.n)} {b.cat === 'SINGLE' ? '件' : '套'}
                   </td>
-                  <td>{l.qty}</td>
+                  <td>{formatQty(l.qty)}</td>
                   <td>{l.ratio * 100}%</td>
-                  <td>{l.demand}</td>
+                  <td>{formatQty(l.demand)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p>需求合计（件）　{sum(entries.map((e) => e.line.demand))}</p>
+        <p>需求合计（件）　{formatQty(sumSkuUnits(entries,e=>e.line.product.omsCode,e=>e.line.demand))}</p>
         <details>
           <summary>计价与来源</summary>
           {entries.map(({ block: b, line: l }, i) => (
@@ -127,7 +130,7 @@ export function DemandTrace({ title, entries, close }) {
                 有效参考价 {l.price} 元/件 · 每套 Value {l.value} 元 · 父 RSP{' '}
                 {b.rsp} 元 · TTL {b.ttl} 元
                 {l.role === 'FG' && (
-                  <> · 该渠道 FG 销售额 {l.demand * l.price} 元</>
+                  <> · 该渠道 FG 销售额 {l.salesRevenue ?? (l.salesDemand ?? l.demand) * l.price} 元</>
                 )}
               </p>
             </section>
@@ -141,14 +144,28 @@ export function DemandTrace({ title, entries, close }) {
 export function WorkbenchDemand({ sheet, projected, target, tabs, download }) {
   const [full, setFull] = useState(Boolean(target)),
     [trace, setTrace] = useState(null)
-  const rows = projected.delivery.sheets[sheet].products
-  const totals = months.map((_, i) => sum(rows.map((row) => row.quantities[i])))
+  const [channel, setChannel] = useState('')
+  const stockPending = months.flatMap(month => (projected.blocks[month] || []).filter(block => block.stockPending && (!channel || block.channel === channel)))
+  const pendingCount = new Set(stockPending.map(block => block.channel + '/' + (block.sourceProductId || block.ref || block.name))).size
+  const bySku = new Map()
+  for (const [index, month] of months.entries()) {
+    const monthly = procurementRows(projected.blocks[month] || [], null, null, { tab:sheet })
+    for (const row of monthly) {
+      const value=channel ? row[channel] : row.demand
+      if (value == null) continue
+      if (!bySku.has(row.sku)) bySku.set(row.sku,{sku:row.sku,name:row.name,quantities:months.map(()=>null)})
+      bySku.get(row.sku).quantities[index]=value
+    }
+  }
+  const rows=[...bySku.values()]
+
+  const totals = months.map((_, i) => sumSkuUnits(rows,row=>row.sku,row=>row.quantities[i]))
   function open(row, month) {
     const entries = projected.blocks[month].flatMap((block) =>
-      block.lines
+      (!channel || block.channel === channel ? block.lines : [])
         .filter(
           (l) =>
-            l.role === row.category &&
+            (sheet === 'POSM' ? l.role?.startsWith('POSM') : l.role === sheet) &&
             l.product.omsCode === row.sku &&
             l.demand != null,
         )
@@ -160,9 +177,14 @@ export function WorkbenchDemand({ sheet, projected, target, tabs, download }) {
     <section className="ledger-paper demand-sheet" id="account-sheet">
       <div className="ledger-bar">
         {tabs}
-        <span>全渠道 · 件</span>
-        <button onClick={download}>导出三表值快照</button>
+        <label>渠道 <select aria-label="需求渠道筛选" value={channel} onChange={e => setChannel(e.target.value)}>
+          <option value="">全渠道</option>
+          {['KOL', 'Store', 'Makeup'].map(c => <option key={c} value={c}>{channelNames[c]}</option>)}
+        </select></label><span>件</span>
+        <button onClick={download}>{pendingCount ? '导出已知需求及待核清单' : '导出三渠道需求'}</button>
       </div>
+      {pendingCount>0 && <div role="alert" className="stock-partial-notice"><strong>{pendingCount} 项主推品机制待核，当前 SKU 仅含已匹配部分。</strong>
+        <p>销售金额与套数仍计入预估；未匹配部分的 SKU 件数未知，空白不代表零需求。导出同时附待核清单。</p></div>}
       <div
         className="wb-scroll ledger-grid"
         tabIndex={0}
@@ -175,7 +197,7 @@ export function WorkbenchDemand({ sheet, projected, target, tabs, download }) {
               {months.map((m, i) => (
                 <th key={m}>{i + 1}月</th>
               ))}
-              <th>全年合计</th>
+              <th>{pendingCount ? '已知全年合计' : '全年合计'}</th>
             </tr>
           </thead>
           <tbody>
@@ -197,7 +219,7 @@ export function WorkbenchDemand({ sheet, projected, target, tabs, download }) {
                     )}
                   </td>
                 ))}
-                <td title={sum(r.quantities) ?? ''}>
+                <td title={ceilUnits(sum(r.quantities)) ?? ''}>
                   {sum(r.quantities) != null && formatQty(sum(r.quantities))}
                 </td>
               </tr>
@@ -205,8 +227,8 @@ export function WorkbenchDemand({ sheet, projected, target, tabs, download }) {
           </tbody>
           <tfoot>
             <tr>
-              <th>需求合计（件）</th>
-              {[...totals, sum(totals)].map((v, i) => (
+              <th>{pendingCount ? '已知需求合计（件）' : '需求合计（件）'}</th>
+              {[...totals, sumSkuUnits(rows,row=>row.sku,row=>sum(row.quantities))].map((v, i) => (
                 <td key={i} title={v ?? ''}>
                   {v != null && formatQty(v)}
                 </td>
@@ -215,9 +237,9 @@ export function WorkbenchDemand({ sheet, projected, target, tabs, download }) {
           </tfoot>
         </table>
       </div>
-      {!rows.length && <p className="catalog-empty">本表尚无已发布需求。</p>}
-      <details open={full} onToggle={(e) => setFull(e.currentTarget.open)}>
-        <summary>完整工作表 · {sheet}</summary>
+      {!rows.length && <p className="catalog-empty">{pendingCount ? '机制尚待匹配，当前没有已知 SKU 需求；不表示无须备货。' : '本表尚无已发布需求。'}</p>}
+      {!channel && <details open={full} onToggle={(e) => setFull(e.currentTarget.open)}>
+        <summary>历史模板布局 · {sheet}（当前三渠道请用上方筛选或导出）</summary>
         {full && (
           <div className="delivery-workspace">
             <Delivery
@@ -229,7 +251,7 @@ export function WorkbenchDemand({ sheet, projected, target, tabs, download }) {
             />
           </div>
         )}
-      </details>
+      </details>}
       {trace && <DemandTrace {...trace} close={() => setTrace(null)} />}
     </section>
   )

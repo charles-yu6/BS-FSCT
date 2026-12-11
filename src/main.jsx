@@ -1,3 +1,4 @@
+import { formatUnits } from './unit-count.js'
 import { WorkspaceTopbar } from './WorkspaceTopbar'
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -627,7 +628,7 @@ function Workspace({ initial, storageKey, seedName, restore, switchBook }) {
           <ul className="edit-list">
             {Object.entries(edits).map(([key, edit]) => (
               <li key={key}>
-                {edit.label} = {format(edit.value)}
+                {edit.label} = {formatUnits(edit.value)}
                 {!matching.has(key) ? '（暂未匹配）' : ''}
               </li>
             ))}

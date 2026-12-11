@@ -1,3 +1,4 @@
+import { ceilUnits } from './unit-count.js'
 import { giftUnitInputs, isGiftSingle, missing, months, priceIssue, unitColumns } from './model.js'
 
 export const accounts = [
@@ -200,7 +201,7 @@ export function currentUnits(book) {
 
 export function displayedUnits(raw) {
   return (raw || []).map((amount) =>
-    amount == null ? null : Math.round(amount) || 0,
+    ceilUnits(amount),
   )
 }
 
@@ -223,8 +224,8 @@ export function rowFigures(row, raw, bundle) {
   const nso = row.nso.map((v, i) =>
     visibleInput(row, String.fromCharCode(71 + i), v),
   )
-  const units = displayedUnits(nso.map((v, i) => (v === '' ? null : raw?.[i])))
-  return { nso, units }
+  const rawUnits = nso.map((v,i) => v === '' ? null : raw?.[i])
+  return { nso, units:displayedUnits(rawUnits), rawUnits }
 }
 
 export function monthTotals(figures, index) {
@@ -235,6 +236,6 @@ export function monthTotals(figures, index) {
   })
   return {
     nso: sumInputs(contributors.map((r) => r.nso[index])),
-    units: sumInputs(contributors.map((r) => r.units[index])),
+    units: sumInputs(contributors.map((r) => (r.rawUnits ?? r.units)[index])),
   }
 }

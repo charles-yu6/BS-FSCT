@@ -1,3 +1,4 @@
+import { ceilUnits, sumSkuUnits } from './unit-count.js'
 import schema from './delivery-sheets.json' with { type: 'json' }
 import { months, monthData, missing } from './model.js'
 
@@ -122,7 +123,7 @@ export function deliveryModel(run, edits, catalogue, legacyRows = []) {
         if (!item.channels.has(channel))
           item.channels.set(channel, emptyMonths())
         addMonth(item.channels.get(channel), i, qty)
-        if (['Store', 'KOL'].includes(channel))
+        if (['Store', 'Makeup', 'KOL'].includes(channel))
           addMonth(item.quantities, i, qty)
       }
     }
@@ -215,11 +216,15 @@ export function deliveryFromItems(items, catalogue, mechanisms, distribution, un
   }
 }
 
+function channelSeries(map, channel) {
+  return map.get(channel)
+}
+
 function series(item, band) {
   const qty =
-    band.channel === 'all' ? item.quantities : item.channels.get(band.channel)
+    band.channel === 'all' ? item.quantities : channelSeries(item.channels, band.channel)
   if (band.metric === 'qty') return qty
-  if (item.channelRevenue) return band.channel === 'all' ? item.revenue : item.channelRevenue.get(band.channel)
+  if (item.channelRevenue) return band.channel === 'all' ? item.revenue : channelSeries(item.channelRevenue, band.channel)
   if (Number.isFinite(item.price))
     return qty?.map((q) => (q == null ? null : q * item.price))
 }
@@ -236,4 +241,63 @@ export function sheetTotals(spec, sheet) {
       ? sum(sheet.products.map((item) => sheetValue(col, { item })))
       : null,
   )
+}
+
+export function sheetDisplayValue(column, record) {
+  const value = sheetValue(column, record)
+  return column.group?.metric === 'qty' ? ceilUnits(value) : value
+}
+
+export function sheetDisplayTotals(spec, sheet) {
+  return spec.columns.map(c => c.group?.supported && c.group.metric === 'qty'
+    ? sumSkuUnits(sheet.products, p => p.sku, p => sheetValue(c,{ item:p }))
+    : c.group?.supported ? sum(sheet.products.map(p=>sheetValue(c,{item:p}))) : null)
+}
+
+// Current delivery rows use independent business channels. The original two-channel
+// template remains available only as a legacy layout; it does not merge Makeup.
+export function currentDeliveryRows(model, sheet) {
+  const items = (model.items || []).filter(item => sheet === 'TTL' || sheetOf(item.category) === sheet)
+  const groups = new Map()
+  for (const item of items) {
+    const key = sheet === 'TTL' ? item.sku : sheetOf(item.category) + '/' + item.sku
+    if (!groups.has(key)) groups.set(key, { sku:item.sku, name:item.name || item.source?.shortName || '',
+      productCode:item.source?.gcode || '', roles:new Set(), quantities:new Map(), revenue:new Map() })
+    const group=groups.get(key)
+    group.roles.add(item.category)
+    const quantities = item.channelScenarioQuantities || new Map([...item.channels].map(([channel,values])=>[channel+'/base',values]))
+    for (const [scope,values] of quantities) {
+      const key=scope+'/'+(sheetOf(item.category))
+      if (!group.quantities.has(key)) group.quantities.set(key,emptyMonths())
+      values.forEach((value,index)=>addMonth(group.quantities.get(key),index,value))
+    }
+    if (item.category === 'FG') for (const channel of ['KOL','Store','Makeup']) {
+      const values=item.channelRevenue?.get(channel) || (!item.channelRevenue && Number.isFinite(item.price)
+        ? item.channels.get(channel)?.map(value=>value==null?null:value*item.price) : null)
+      if (!values) continue
+      if (!group.revenue.has(channel)) group.revenue.set(channel,emptyMonths())
+      values.forEach((value,index)=>addMonth(group.revenue.get(channel),index,value))
+    }
+  }
+
+  return [...groups.values()].sort((a,b)=>a.sku.localeCompare(b.sku)).flatMap(group => {
+    const rows=[]
+    for (const metric of ['qty','nso']) {
+      const map=metric==='qty'?new Map():group.revenue
+      if (metric === 'qty') for (const [scope,values] of group.quantities) {
+        const channel=scope.split('/')[0]
+        if (!map.has(channel)) map.set(channel,emptyMonths())
+        values.forEach((value,index)=>addMonth(map.get(channel),index,ceilUnits(value)))
+      }
+      if (!map.size) continue
+      for (const channel of ['KOL','Store','Makeup','TTL']) {
+        const values=channel==='TTL' ? months.map((_,index)=>sum([...map.values()].map(series=>series[index]))) : map.get(channel)
+        if (!values) continue
+        const display=metric==='qty'?values.map(ceilUnits):values
+        rows.push({ sku:group.sku, name:group.name, productCode:group.productCode, roles:[...group.roles].join('/'),
+          channel,metric,values:display,annual:sum(values) })
+      }
+    }
+    return rows
+  })
 }

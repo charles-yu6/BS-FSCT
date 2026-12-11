@@ -1,3 +1,4 @@
+import { ceilUnits } from '../src/unit-count.js'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -198,7 +199,7 @@ try {
   await fill('Feb NSO 1', 324000)
   assert.equal(await read('Jan UNITS 1'), '')
   await generate()
-  assert.equal(Number(await title('Jan UNITS 1')), 2620000 / 1800)
+  assert.equal(Number(await title('Jan UNITS 1')), ceilUnits(2620000 / 1800))
   assert.equal(await read('Feb UNITS 1'), '180')
   assert.equal(await read('Mar UNITS 1'), '')
   assert.equal(await button('查看套数').count(), 0)
@@ -221,16 +222,15 @@ try {
     await page.getByRole('heading', { name: m + ' 机制明细' }).waitFor()
   }
   await click('Jan')
-  assert.equal(Number(await label('N 1').inputValue()), 2620000 / 1800)
-  const originalL = Number(await label('L 1-1').inputValue())
-  const originalO = Number(await title('O 1-1'))
-  const ratio = originalO / (originalL * (2620000 / 1800))
+  assert.equal(Number(await label('N 1').inputValue()), ceilUnits(2620000 / 1800))
+  const ratioText = await label('O 1-1').locator('..').locator('td').nth(5).innerText()
+  const ratio = Number(ratioText.split('×').at(-1).trim())
   const positionBeforeEdit = await label('N 1').boundingBox()
   await fill('N 1', 100)
   assert.equal((await label('N 1').boundingBox()).y, positionBeforeEdit.y)
   await fill('L 1-1', 3)
   await label('L 1-1').press('Tab')
-  assert.equal(Number(await title('O 1-1')), 100 * 3 * ratio)
+  assert.equal(Number(await title('O 1-1')), ceilUnits(100 * 3 * ratio))
   await shot('04-month')
   await click('Feb')
   assert.equal(await label('N 1').inputValue(), '180')
@@ -250,7 +250,7 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
   await click('分月明细')
   assert.equal(await label('N 1').inputValue(), '100')
-  assert.equal(Number(await title('O 1-1')), 100 * 3 * ratio)
+  assert.equal(Number(await title('O 1-1')), ceilUnits(100 * 3 * ratio))
   await click('预测总表')
   await selectFirst(1, 1)
   await click('运行')

@@ -1,0 +1,334 @@
+.forecast-inputs {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.mob-editor .forecast-inputs label {
+  display: grid;
+  gap: 5px;
+}
+.forecast-grid table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.forecast-grid small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.mob-editor .forecast-grid {
+  max-height: 48vh;
+  overflow: auto;
+}
+.mob-editor .forecast-grid :is(td, th) {
+  padding: 6px 9px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.mob-editor .forecast-grid th:first-child,
+.wb1125 .stock-forecast .stock-name {
+  text-align: left;
+}
+.forecast-grid input[type="number"] {
+  width: 8em;
+  max-width: 100%;
+  text-align: right;
+}
+.stock-forecast > p {
+  margin: 10px 16px;
+  color: var(--muted);
+}
+.stock-forecast .purchase-value,
+.forecast-summary {
+  font-weight: 700;
+}
+.forecast-summary.invalid { color: var(--red); }
+
+.wb1125 .forecast-source {
+  margin: 0 0 12px;
+  padding: 8px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+  color: var(--text);
+}
+.wb1125 .forecast-source strong {
+  color: var(--accent-ink);
+}
+.wb1125 .forecast-source p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--detail);
+}
+
+.wb1125 .stock-heading p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wb1125 .stock-source-controls,
+.wb1125 .stock-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 14px;
+}
+.wb1125 .stock-source-controls label {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wb1125 .stock-source-controls :is(input, select, button) {
+  min-height: 30px;
+}
+.wb1125 .stock-switch {
+  align-items: center;
+  padding: 4px 16px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wb1125 .stock-tabs {
+  display: inline-flex;
+  gap: 3px;
+}
+.wb1125 .stock-tabs button {
+  min-width: 48px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--text);
+}
+.wb1125 .stock-tabs [aria-pressed='true'] {
+  color: var(--letter);
+  background: var(--forest);
+  border-color: var(--forest);
+}
+.wb1125 .stock-forecast .ledger-grid table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 980px;
+  font-variant-numeric: tabular-nums;
+}
+.wb1125 .stock-forecast .ledger-grid .stock-total { min-width: 1380px; }
+.stock-name-col { width: 154px; }
+.stock-code-col { width: 100px; }
+.stock-demand-col { width: 70px; }
+.stock-input-col { width: 85px; }
+.stock-gap-col { width: 90px; }
+.wb1125 .stock-forecast .ledger-grid :is(th, td) {
+  padding: 7px 6px;
+}
+.wb1125 .stock-forecast .ledger-grid :is(.stock-name, .stock-code, thead th) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wb1125 .stock-forecast .ledger-grid .stock-code {
+  font-size: 12px;
+  text-align: left;
+}
+.wb1125 .stock-forecast .ledger-grid .stock-subtotal {
+  font-weight: 650;
+  border-inline: 1px solid var(--line);
+}
+.wb1125 .stock-forecast .ledger-grid input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.wb1125 .stock-forecast .ledger-grid .stock-help {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 16px;
+  color: inherit;
+  cursor: help;
+}
+.wb1125 .stock-forecast .ledger-grid .stock-inbound-count {
+  min-height: 22px;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.stock-tooltip {
+  position: fixed;
+  z-index: 100;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--text);
+  background: var(--paper, Canvas);
+  box-shadow: 0 3px 10px #0002;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+  pointer-events: none;
+}
+.wb1125 .stock-forecast .stock-foot { font-size: 12px; }
+
+.wb1125 .workbook-source {
+  padding-bottom: 12px;
+}
+.wb1125 .workbook-source > p,
+.wb1125 .source-navigation,
+.wb1125 .source-cell-detail {
+  margin: 10px 14px;
+}
+.wb1125 .source-navigation,
+.wb1125 .source-cell-detail,
+.wb1125 .source-pager,
+.wb1125 .source-navigation form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wb1125 .source-navigation,
+.wb1125 .source-cell-detail {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wb1125 .source-navigation input { width: 7em; }
+.wb1125 .source-cell-detail {
+  background: var(--panel);
+  padding: 7px 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.wb1125 .workbook-source-grid table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 760px;
+}
+.wb1125 .workbook-source-grid th:first-child { width: 48px; }
+.wb1125 .workbook-source-grid :is(td, th) { padding: 2px 4px; border-right: 1px solid var(--line); }
+.wb1125 .workbook-source-grid tbody td { height: 27px; }
+.wb1125 .workbook-source-grid td[data-selected] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wb1125 .workbook-source-grid td button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  padding: 1px 4px;
+  border: 0;
+  background: transparent;
+}
+.wb1125 .workbook-source .ledger-bar select { max-width: min(54vw, 28rem); }
+
+.wb1125 .stock-channel-heading { text-align: center; border-inline: 1px solid var(--line); }
+
+/* Stock and monthly demand share one alignment axis per column. */
+.wb1125 .stock-forecast .ledger-grid :is(thead, tbody, tfoot) :is(th, td) {
+  text-align: center;
+  padding-inline: 6px;
+  vertical-align: middle;
+}
+.wb1125 .stock-forecast .ledger-grid thead .stock-text-heading,
+.wb1125 .stock-forecast .ledger-grid tbody .stock-name,
+.wb1125 .stock-forecast .ledger-grid tbody .stock-code {
+  text-align: left;
+}
+.wb1125 .stock-forecast .ledger-grid .stock-channel-heading {
+  text-align: center;
+}
+.wb1125 .stock-forecast .ledger-grid :is(input[type="number"], .stock-inbound-count) {
+  text-align: center;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.wb1125 .stock-forecast .ledger-grid input[type="number"] {
+  appearance: textfield;
+  padding-inline: 4px;
+  border-color: color-mix(in srgb, var(--line) 45%, transparent);
+  background: transparent;
+}
+.wb1125 .stock-forecast .ledger-grid input[type="number"]::-webkit-inner-spin-button,
+.wb1125 .stock-forecast .ledger-grid input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.wb1125 .stock-forecast .ledger-grid input[type="number"]:hover {
+  border-color: var(--line);
+}
+.wb1125 .stock-forecast .ledger-grid input[type="number"]:focus {
+  border-color: var(--accent);
+  background: var(--paper);
+}
+.wb1125 .monthly-demand-view .ledger-month :is(thead, tbody, tfoot) :is(th, td),
+.wb1125 .demand-sheet > .ledger-grid :is(thead, tbody, tfoot) :is(th, td) {
+  text-align: center;
+  padding-inline: 9px;
+  vertical-align: middle;
+}
+.wb1125 .monthly-demand-view .ledger-month thead th:nth-last-child(n+4),
+.wb1125 .monthly-demand-view .ledger-month .component > :nth-last-child(n+4),
+.wb1125 .monthly-demand-view .ledger-month .ledger-group > :is(th, td),
+.wb1125 .monthly-demand-view .ledger-month .ledger-spec > th,
+.wb1125 .demand-sheet > .ledger-grid :is(thead, tbody, tfoot) tr > :first-child {
+  text-align: left;
+}
+.wb1125 .monthly-demand-view .ledger-month .component > :nth-last-child(-n+3) button,
+.wb1125 .demand-sheet > .ledger-grid td button {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb1125 .stock-partial-notice { margin:12px 16px; padding:12px 14px; border:1px solid var(--accent); border-left-width:3px; color:var(--text); background:var(--panel); font-size:13px; line-height:1.6; }
+.wb1125 .stock-partial-notice p { margin:4px 0; }
+.wb1125 .stock-partial-notice strong { color:var(--accent-ink); }
+
+/* Keep both header rows in one sticky group: natural row heights avoid
+   overlap when channel names wrap. The same scroller owns both axes. */
+.wb1125 .stock-forecast .stock-grid-scroll {
+  position: relative;
+  max-height: min(64dvh, 650px);
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+}
+.wb1125 .stock-forecast .stock-grid-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.wb1125 .stock-forecast .stock-grid-scroll table thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--forest);
+  box-shadow: 0 1px 0 var(--line);
+}
+.wb1125 .stock-forecast .stock-grid-scroll table thead tr > th {
+  position: static;
+  top: auto;
+  left: auto;
+  z-index: auto;
+  background: var(--forest);
+}
+.wb1125 .stock-forecast .stock-grid-scroll table thead tr:first-child > th:first-child {
+  position: sticky;
+  left: 0;
+  top: auto;
+  z-index: 2;
+  background: var(--forest);
+}
+.wb1125 .stock-forecast .stock-grid-scroll table tbody th.stock-name {
+  position: sticky;
+  left: 0;
+  top: auto;
+  z-index: 2;
+  background: var(--paper);
+}
+
+.wb1125 .stock-forecast .stock-gap { font-weight:700; border-inline:1px solid var(--line); }
+.wb1125 .stock-forecast .stock-gap[data-gap-state="short"] { color:var(--red); }
+.wb1125 .stock-forecast .stock-gap[data-gap-state="surplus"] { color:var(--accent-ink); }
+.wb1125 .stock-forecast .stock-gap-heading { font-weight:700; }
