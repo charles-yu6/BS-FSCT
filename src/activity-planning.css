@@ -1,0 +1,86 @@
+.wb1125 .planner-panel {margin:0 0 1.2rem;padding:clamp(.8rem,2vw,1.45rem);border:1px solid var(--line,#c4bdb1);background:var(--panel,transparent);min-width:0}
+.wb1125 .planner-panel header,.wb1125 .planner-footer,.wb1125 .planner-publish {display:flex;align-items:center;justify-content:space-between;gap:.7rem 1rem;flex-wrap:wrap}
+.wb1125 .planner-panel h2,.wb1125 .planner-panel h3 {margin:0;letter-spacing:.02em}
+.wb1125 .planner-panel h2 {font-size:1.35rem}
+.wb1125 .planner-panel header p,.wb1125 .planner-note,.wb1125 .planner-publish p {margin:.35rem 0;color:var(--muted,#736c61);font-size:.82rem}
+.wb1125 .planner-panel input,.wb1125 .planner-panel select,.wb1125 .planner-year select {font:inherit;color:inherit;background:var(--paper,transparent);border:1px solid var(--line,#c4bdb1);border-radius:3px;padding:.32rem .45rem;max-width:100%;box-sizing:border-box}
+.wb1125 .planner-scroll {width:100%;overflow-x:auto;margin:.65rem 0}
+.wb1125 .planner-panel table {width:100%;border-collapse:collapse;text-align:right;font-size:.83rem;font-variant-numeric:tabular-nums}
+.wb1125 .planner-panel th,.wb1125 .planner-panel td {padding:.4rem .4rem;border-bottom:1px solid var(--line,#c4bdb1);white-space:nowrap}
+.wb1125 .planner-panel th:first-child,.wb1125 .planner-wave td:first-child {text-align:left}
+.wb1125 .planner-panel tbody th {font-weight:500}
+.wb1125 .planner-panel input[type=number] {width:6.2em}
+.wb1125 .planner-panel .budget-total th,.wb1125 .planner-panel .budget-total td {font-weight:700}
+.wb1125 .planner-panel small {display:block;color:var(--muted,#736c61);font-size:.75rem;margin:.18rem 0}
+.wb1125 .planner-buttons,.wb1125 .planner-fields,.wb1125 .planner-splits {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem}
+.wb1125 .planner-fields {margin:.8rem 0;align-items:end}
+.wb1125 .planner-fields label {display:grid;gap:.28rem;font-size:.8rem}
+.wb1125 .planner-wave,.wb1125 .planner-publish {border-top:1px solid var(--line,#c4bdb1);margin:1rem 0;padding-top:1rem}
+.wb1125 .planner-wave select {max-width:min(19rem,45vw)}
+.wb1125 .planner-splits {margin-top:.65rem;font-size:.78rem}
+.wb1125 .planner-splits small {display:inline}
+.wb1125 .planner-year {display:block;margin:.5rem 0; font-size:.82rem}
+.wb1125 .planner-publish input[type=checkbox] {width:auto}
+@media(max-width:800px){.wb1125 .planner-panel th,.wb1125 .planner-panel td {padding:.35rem .25rem}.wb1125 .planner-panel header {align-items:start}}
+
+.wb1125 .planner-source-note {margin:.25rem 0 .8rem;font-size:.8rem;color:var(--muted)}
+.wb1125 .planner-source-note summary {cursor:pointer;width:fit-content}
+
+.wb1125 .campaign-annual-coverage {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem .8rem;margin:.7rem 0;font-size:.78rem}
+.wb1125 .campaign-annual-coverage details {border:1px solid var(--line,#c4bdb1);padding:.5rem .6rem;min-width:0}
+.wb1125 .campaign-annual-coverage summary {cursor:pointer;line-height:1.5}
+.wb1125 .campaign-annual-coverage details>div {margin-top:.45rem}
+@media(max-width:900px){.wb1125 .campaign-annual-coverage {grid-template-columns:1fr}}
+
+/* Activity tables share one alignment rule between headers and values. */
+.wb1125 .planner-panel:is([aria-label="活动目标与波段"],[aria-label="当月活动波段"]) :is(th,td) {
+  box-sizing:border-box;
+  padding:.45rem .5rem;
+  text-align:center;
+  vertical-align:middle;
+}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .planner-wave :is(th,td):nth-child(-n+2),
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-coverage :is(th,td):first-child,
+.wb1125 .planner-panel[aria-label="当月活动波段"] :is(th,td):nth-child(-n+3) {
+  text-align:left;
+}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .planner-wave td select {
+  box-sizing:border-box;
+  margin:0;
+  padding-inline-start:0;
+  text-align:left;
+}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] input[type="number"] {
+  box-sizing:border-box;
+  padding:.32rem .4rem;
+  text-align:center;
+  appearance:textfield;
+  -moz-appearance:textfield;
+}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .planner-wave td input[type="number"] {
+  display:block;
+  width:6.2em;
+  max-width:100%;
+  margin:0 auto;
+}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] input[type="number"]::-webkit-inner-spin-button,
+.wb1125 .planner-panel[aria-label="活动目标与波段"] input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance:none;
+  margin:0;
+}
+
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-month-target-block {margin:.9rem 0 1.2rem;padding:.7rem .8rem;background:color-mix(in srgb,var(--line,#c4bdb1) 10%,transparent)}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] :is(.campaign-month-target-block,.campaign-month-results) h4 {margin:0 0 .3rem;font-size:.9rem;font-weight:600}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] :is(.campaign-month-target-block,.campaign-month-results) p {margin:.25rem 0 .5rem;font-size:.78rem;color:var(--muted,#736c61);line-height:1.5}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] :is(.campaign-month-targets,.campaign-month-mechanisms) :is(th,td):nth-child(n+2) {text-align:center}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] :is(.campaign-month-targets,.campaign-month-mechanisms) :is(th,td):first-child {text-align:left}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-share-input {display:flex;align-items:center;justify-content:center;gap:.25rem}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-share-input input[type="number"] {display:inline-block;margin:0}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-month-results {margin:1rem 0 .6rem}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-month-result {margin:.7rem 0}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-month-caption {display:flex;align-items:center;flex-wrap:wrap;gap:.35rem 1rem;padding:.45rem 0 .15rem;font-size:.8rem}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-month-caption span {color:var(--muted,#736c61)}
+
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-scenario-switch {display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin:.7rem 0 1rem}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .campaign-scenario-switch button[aria-pressed="true"] {color:var(--accent,#8f263e);border-color:currentColor;background:color-mix(in srgb,var(--accent,#8f263e) 8%,transparent)}
+.wb1125 .planner-panel[aria-label="活动目标与波段"] .planner-note ul {margin:.35rem 0;padding-left:1.2rem;line-height:1.5}

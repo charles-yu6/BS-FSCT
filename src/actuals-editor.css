@@ -1,0 +1,23 @@
+.actuals-editor { padding:18px 24px 24px; color:var(--text); font:13px/1.6 var(--sans); }
+.actuals-editor>p { margin:0 0 14px; }
+.actuals-period { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-bottom:16px; }
+.actuals-period label { display:flex; align-items:center; gap:8px; }
+.actuals-period span,.actuals-editor .actuals-note,.actuals-editor small,.actuals-editor footer>span { color:var(--muted); font-size:11px; }
+.actuals-scroll { max-width:100%; overflow:auto; }
+.actuals-editor table { width:100%; min-width:560px; border-collapse:collapse; table-layout:fixed; }
+.actuals-editor table :is(th,td) { padding:10px 8px; border-bottom:1px solid var(--line); text-align:center; }
+.actuals-editor table th:first-child { width:36%; text-align:left; font-weight:500; }
+.actuals-editor table thead th { background:var(--panel); font-size:12px; }
+.actuals-editor :is(input[type=number],select) { box-sizing:border-box; padding:7px; border:1px solid var(--line); color:var(--text); background:var(--paper); border-radius:0; font:inherit; }
+.actuals-editor input[type=number] { width:100%; text-align:center; }
+.actuals-editor output { display:block; font-variant-numeric:tabular-nums; }
+.actuals-editor small { display:block; }
+.actuals-editor .actuals-note { margin:9px 0; }
+.actuals-reconcile { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 0; border-block:1px solid var(--line); }
+.actuals-close-month { display:flex; align-items:flex-start; gap:8px; margin-top:16px; }
+.actuals-close-month input { margin-top:5px; }
+.actuals-editor footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:18px; }
+.actuals-editor footer>div { display:flex; gap:8px; }
+.actuals-editor .actuals-error { color:var(--red); }
+.actuals-editor tbody th select { display:block; width:100%; margin-top:5px; font-size:10px; padding:4px; }
+.actuals-editor input:disabled { color:var(--muted); background:var(--panel); }

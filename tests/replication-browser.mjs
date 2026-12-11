@@ -1,10 +1,11 @@
+import { ceilUnits } from '../src/unit-count.js'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { calculate, monthData, months } from '../src/model.js'
-import { deliveryModel, layouts, sheetTotals } from '../src/delivery-model.js'
+import { deliveryModel, layouts, sheetDisplayTotals } from '../src/delivery-model.js'
 
 const real = !!process.env.FCST_REPLICATION_LIVE
 const shots = process.env.FCST_REPLICATION_SHOTS
@@ -158,7 +159,7 @@ try {
     await click('分月明细')
     await click('Jun')
     const expected = monthData(run, 'Jun', {}).blocks.flatMap((b) =>
-      b.lines.map((l) => l.demand),
+      b.lines.map((l) => ceilUnits(l.demand)),
     )
     const values = await page
       .locator('td.demand')
@@ -175,7 +176,7 @@ try {
           c.group.metric === 'qty' &&
           c.label?.replace(/^27 /, '') === 'Jun',
       )
-      const total = sheetTotals(spec, model.sheets[name])[june.i]
+      const total = sheetDisplayTotals(spec, model.sheets[name])[june.i]
       const grid = page.getByRole('grid')
       if (june.i >= Number(spec.freeze.xSplit)) {
         const x = spec.columns

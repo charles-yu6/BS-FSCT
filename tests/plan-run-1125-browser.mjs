@@ -75,11 +75,11 @@ export async function verifyPlanRun(browser, base) {
     await nav('预测总表')
     await run.click()
     await page.reload()
-    assert.equal(await qty('Feb').innerText(), '50')
-    assert.equal(await qty('Feb').getAttribute('title'), '50.05')
+    assert.equal(await qty('Feb').innerText(), '51')
+    assert.equal(await qty('Feb').getAttribute('title'), '51')
     await nav('分月明细')
     await month1125(page, 'Feb').click()
-    assert.deepEqual(await page.locator('[data-demand]').allTextContents(), ['50', '50', '25', '13', '75'])
+    assert.deepEqual(await page.locator('[data-demand]').allTextContents(), ['51', '51', '26', '13', '76'])
     assert.deepEqual(
       await page.locator('[data-demand]').evaluateAll((tds) => tds.map((td) => td.getAttribute('data-demand'))),
       ['50.05', '50.05', '25.025', '12.5125', String(2 * 50.05 * 0.75)],
@@ -93,7 +93,7 @@ export async function verifyPlanRun(browser, base) {
     assert.equal(await qty('Mar').innerText(), '0')
     assert.equal(await qty('Apr').innerText(), '')
     assert.equal(await qty('May').innerText(), '62')
-    assert.equal(await qty('May').getAttribute('title'), '61.5')
+    assert.equal(await qty('May').getAttribute('title'), '62')
     assert.equal((await book()).planRun.plans.Store[0].qty.May, 61.5)
     await input('Jan').focus()
     await input('Jan').press('ArrowRight')
@@ -185,13 +185,13 @@ export async function verifyPlanRun(browser, base) {
       await gift.getByLabel('Jan 赠送件数').fill(units)
     }
     await run.click()
-    assert.equal(await fg.getByLabel('Jan 已发布销售量').innerText(), '2')
+    assert.equal(await fg.getByLabel('Jan 已发布销售量').innerText(), '3')
     assert.equal(
       await fg.getByLabel('Jan 已发布销售量').getAttribute('title'),
-      '2.25',
+      '3',
     )
     await nav('交付')
-    for (const [seg, col, expected, shown] of [['POSM', 'Q', '9', '9'], ['FOC', 'R', '4', '4'], ['FG', 'O', '2.25', '2']]) {
+    for (const [seg, col, expected, shown] of [['POSM', 'Q', '9', '9'], ['FOC', 'R', '4', '4'], ['FG', 'O', '3', '3']]) {
       await page.getByRole('tab', { name: new RegExp('^' + seg) }).click()
       await page.getByText('完整工作表 · ' + seg, { exact: true }).click()
       // Delivery 网格按需渲染视口内列；滚动把目标列带进视口再断言。
@@ -212,7 +212,7 @@ export async function verifyPlanRun(browser, base) {
       const totalCell = page.locator(
         '.delivery-row.total [data-column="' + col + '"]',
       )
-      // 可见数量取整，悬停与原数一致。
+      // 可见数量取整，悬停与可见数量一致。
       assert.equal(await totalCell.innerText(), shown)
       assert.equal(await totalCell.getAttribute('title'), expected)
       assert.equal(await totalCell.getAttribute('data-raw'), expected)

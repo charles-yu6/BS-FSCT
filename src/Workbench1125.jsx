@@ -1,3 +1,4 @@
+import { ceilUnits } from './unit-count.js'
 import React, {
   useEffect,
   useLayoutEffect,
@@ -6,10 +7,27 @@ import React, {
   useState,
 } from 'react'
 import { Dialog, IconButton } from './controls'
-import { Archive, Menu, Moon, RefreshCw, Sun } from 'lucide-react'
+import {
+  Archive, Boxes, CalendarDays, Layers, Menu,
+  Moon, PackageCheck, RefreshCw, Sun, Table2,
+} from 'lucide-react'
 import { WorkbenchRecipes } from './WorkbenchRecipes'
-import { ProductSourceTable } from './ProductSourceTable'
+import { SpreadsheetImport } from './SpreadsheetImport'
+import { UnifiedProducts, UnifiedRecipes } from './UnifiedCatalog'
+import { BudgetAllocation } from './BudgetAllocation'
+import { ActivityPlanning, MonthlyActivityRecords } from './ActivityPlanning'
+import { channelNames, savedActivityBlocks } from './activity-planning'
+import './activity-planning.css'
 import { WorkbenchPlan } from './WorkbenchPlan'
+import { KolWorkspace } from './KolWorkspace'
+import { publishedSessions } from './kol-calendar'
+import { BusinessBreakdown } from './BusinessBreakdown'
+import { CampaignMonthlySummary } from './CampaignMonthlySummary'
+import { ArchiveBrowser, ForecastArchive, useForecastArchive } from './ForecastArchive'
+import { validSource } from './WorkbookSource'
+import { MobDialog, StockForecast } from './ForecastPlanning'
+import { addSourceValueRoles } from './pre-coupon'
+import { applyMob } from './forecast-stock'
 import { MonthBar, WorkbenchMonthly } from './WorkbenchMonthly'
 import { WorkbenchDashboard } from './WorkbenchDashboard'
 import { AccountTabs } from './AccountTabs'
@@ -18,7 +36,9 @@ import { sheetOf } from './delivery-model'
 import { downloadSheets } from './delivery-export'
 import { ProductFacts, WorkbenchDemand } from './WorkbenchDemand'
 import {
+  categories,
   channels,
+  calendarErrors,
   catalogChange,
   hasPlanInputs,
   giftPlan,
@@ -36,7 +56,6 @@ import {
   selectionIssues,
   workspaceKey,
 } from './workbench-1125'
-import { PressScene, ProofPrint } from './PressScene'
 import {
   Field,
   ProductEditor,
@@ -46,16 +65,27 @@ import {
 import './workbench-1125.css'
 import './catalog-recipe.css'
 import './workbench-ledger.css'
+import './workbench-editorial.css'
 
 const format = (v) =>
   v == null
     ? '—'
     : Number(v).toLocaleString('en-US', { maximumFractionDigits: 6 })
 const navGroups = [
-  ['计划', ['预测总表', '分月明细']],
-  ['结果', ['交付', '看板']],
-  ['数据', ['机制拼法', '商品数据源']],
+  ['工作流程',['目标计划','活动排期','月度需求','库存备货']],
+  ['达人合作',['KOL 工作台']],
+  ['基础资料',['商品库','机制库']],
+  ['版本记录',['历史版本']],
 ]
+const navIcon = { 'KOL 工作台':CalendarDays, 目标计划:Table2, 活动排期:CalendarDays, 月度需求:Layers, 库存备货:PackageCheck,
+  商品库:Boxes, 机制库:Layers, 历史版本:Archive }
+const pageFor = {'预测总表':'目标计划','经营拆解':'目标计划','活动目标计划':'活动排期','分月明细':'月度需求',
+  '交付':'月度需求','SKU 备货':'库存备货','看板':'库存备货','商品数据源':'商品库','机制拼法':'机制库','历史预估':'历史版本','原表数据':'历史版本'}
+const pageEntry = {'目标计划':'经营拆解','活动排期':'活动目标计划','月度需求':'分月明细',
+  '库存备货':'SKU 备货','商品库':'商品数据源','机制库':'机制拼法','历史版本':'历史预估'}
+const detailTabs = {
+  月度需求:[['分月明细','需求明细'],['交付','交付表']],库存备货:[['SKU 备货','SKU 备货'],['看板','经营概览']]}
+const importScopes = {'KOL 工作台':'kol',目标计划:'targets',活动排期:'activities',商品库:'products',机制库:'recipes'}
 
 const EmptyState = ({ title, hint, action, onAction }) => (
   <div className="wb-empty">
@@ -69,35 +99,64 @@ const EmptyState = ({ title, hint, action, onAction }) => (
   </div>
 )
 const deliveryTabs = ['FG', 'FOC', 'POSM']
+async function refreshLocal617() {
+  const response = await fetch('/__local/oms-617/refresh', {
+    method: 'POST', credentials: 'same-origin', cache: 'no-store',
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok || result?.ok !== true)
+    throw Error(typeof result?.error === 'string' && result.error || '617 本机刷新失败（HTTP ' + response.status + '）')
+  return result
+}
 export async function open1125(localFile) {
+  const preview = new URLSearchParams(location.search).get('case') === 'cpb-nov'
+  const storageKey = preview ? workspaceKey + '-case-cpb-nov' : workspaceKey
   const theme = localStorage.getItem(workspaceKey + '-theme')
   if (theme === 'light' || theme === 'dark')
     document.documentElement.dataset.theme = theme
-  const [seed, catalogue] = await Promise.all([
-    localFile('workbench-1125.local.json'),
-    localFile('delivery.local.json'),
+  else if (preview && !localStorage.getItem('fcst-theme'))
+    document.documentElement.dataset.theme = 'light'
+  const [seed, catalogue, manifest] = await Promise.all([
+    preview ? null : localFile('workbench-1125.local.json'),
+    preview ? null : localFile('delivery.local.json'),
+    preview ? localFile('forecast-preview.local.json') : null,
   ])
-  let raw = localStorage.getItem(workspaceKey)
+  if (preview && !validSource(manifest?.source))
+    throw Error('十一月样例清单缺失或格式有误，请核对本机预览文件。')
+  let raw = localStorage.getItem(storageKey)
   let migrationError = ''
   const book = raw !== null
     ? readBackup(
         raw,
         (upgraded) => {
           try {
-            if (localStorage.getItem(workspaceKey) !== raw)
+            if (localStorage.getItem(storageKey) !== raw)
               throw Error('其他页签已更改本地版本，请刷新后重试')
             const json = JSON.stringify(upgraded)
-            localStorage.setItem(workspaceKey, json)
+            localStorage.setItem(storageKey, json)
             raw = json
           } catch (e) {
             migrationError = '工作区迁移未写入 · ' + e.name + ' · ' + e.message
           }
         },
       )
-    : initialBook({ defaultWorkspace: 'products-only', products: seed?.products })
+    : preview
+      ? readBackup(JSON.stringify(manifest.backup))
+      : initialBook({ defaultWorkspace: 'products-only', products: seed?.products })
   return (
     <Workbench
-      initial={book}
+      initial={preview && raw !== null ? {
+        ...book,
+        recipes: addSourceValueRoles(book.recipes, manifest.backup?.recipes),
+        previewCase: manifest.backup?.previewCase,
+        ...(manifest.backup?.budgetReference && { budgetReference: manifest.backup.budgetReference }),
+        ...(manifest.backup?.planningReference && { planningReference: manifest.backup.planningReference }),
+        ...(manifest.backup?.offerHistory && { offerHistory: manifest.backup.offerHistory }),
+      } : book}
+      storageKey={storageKey}
+      source={manifest?.source}
+      initialMonth={months.includes(new URLSearchParams(location.search).get('month')) ? new URLSearchParams(location.search).get('month') : months.includes(manifest?.initialMonth) ? manifest.initialMonth : 'Jan'}
+      localFile={localFile}
       migrationError={migrationError}
       catalogue={catalogue}
       raw={raw}
@@ -151,6 +210,9 @@ function Assignment({ book, channel, initial, save, close, error }) {
             <option value="bundle">套组</option>
           </select>
         </label>
+        <label>预算场景 <select aria-label="计划行预算场景" value={r.scenario || 'base'}
+          onChange={e => set({ ...r, scenario: e.target.value })}>
+          <option value="base">Base</option><option value="extra">Extra</option></select></label>
         {r.kind === 'single' ? (
           <>
             <SkuSelect
@@ -297,17 +359,28 @@ function Reference({ reference, rows }) {
   )
 }
 
-function Workbench({ initial, catalogue, raw, migrationError }) {
+function Workbench({ initial, catalogue, raw, migrationError, storageKey, source, initialMonth, localFile }) {
   const [book, setBook] = useState(initial),
     previous = useRef(raw)
-  const [tab, go] = useState('预测总表'),
+  const [tab, go] = useState(() => new URLSearchParams(location.search).get('view') === 'kol' ? 'KOL 工作台' : new URLSearchParams(location.search).get('view') === 'activities' ? '活动目标计划' : '经营拆解'),
     [channel, account] = useState('Store'),
-    [month, setMonth] = useState('Jan'),
+    [month, setMonth] = useState(initialMonth),
     [sheet, chooseSheet] = useState('FG'),
     [navOpen, setNavOpen] = useState(false)
   const [modal, show] = useState(null),
     [filter, search] = useState(''),
     [target, setTarget] = useState(null)
+  const sourceCache = useRef(new Map())
+  const archive = useForecastArchive(source, localFile)
+  const [archiveLocation, setArchiveLocation] = useState({})
+  const [historyChoice, setHistoryChoice] = useState({})
+  function openSource(target) {
+    const workbook = archive.books.find(item => item.id === target.workbookId)
+    if (!workbook) return
+    setArchiveLocation({ month: workbook.month || '', category: workbook.category || '',
+      returnTab:tab, ...target })
+    changeTab('原表数据')
+  }
   const [copied, setCopied] = useState('')
   const [message, notice] = useState(''),
     [error, fail] = useState(migrationError),
@@ -365,6 +438,14 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
     rememberProductOpener(button || document.activeElement)
     show({ type: 'product', entry })
   }
+  function prefillProduct(candidate, button) {
+    rememberProductOpener(button)
+    const { fullName, shortName, gcode, omsCode, category } = candidate
+    const prefill = { fullName, shortName, gcode, omsCode, catalogOriginSku:omsCode, category: categories.includes(category) ? category : '' }
+    const draftKey = 'archive:' + JSON.stringify([candidate.workbookId, candidate.sheetId, candidate.address, omsCode])
+    show({ type: 'product', prefill, draftKey })
+  }
+  const productDraftKey = modal?.draftKey ?? modal?.entry?.id ?? null
   function closeProduct() {
     show(null)
   }
@@ -381,32 +462,71 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
   }, [modal])
   const [runIssue, setRunIssue] = useState('')
   const [runError, setRunError] = useState(null)
-  const [runStamp, setRunStamp] = useState(0)
   const [dataStamp, setDataStamp] = useState(0)
-  const undoLog = useRef({ Store: [], KOL: [] })
+  const undoLog = useRef({ Store: [], Makeup: [], KOL: [] })
   const { plans, products, recipes, recipeArchive, workspaceMode } =
     publishedBook(book)
   const published = useMemo(
     () => ({ plans, products, recipes, recipeArchive, workspaceMode }),
     [plans, products, recipes, recipeArchive, workspaceMode],
   )
-  const rows = book.plans[channel]
-  const projected = useMemo(
-    () => projections(published, catalogue),
-    [published, catalogue],
-  )
+  const rows = book.plans[channel] || []
+  const baseYear = Number(book.budgetReference?.year || Number.parseInt(source?.month, 10)) || new Date().getFullYear()
+  const [resultYear, setResultYear] = useState(baseYear)
+  const activityBlocks = useMemo(() => savedActivityBlocks(book), [book])
+  const kolPublished = useMemo(()=>publishedSessions(book),[book.kolSessions])
+  const yearsInDrafts = (book.activityPlans || []).flatMap(a => a.waves.flatMap(w => {
+    const start = Number(w.start.slice(0,4)), end = Number(w.end.slice(0,4))
+    return start > 0 && end >= start ? Array.from({ length:end-start+1 }, (_,i)=>start+i) : []
+  }))
+  const resultYears = [...new Set([baseYear, ...Object.keys(book.budgetByYear || {}).map(Number), ...yearsInDrafts, ...kolPublished.map(s=>Number(s.date.slice(0,4))), ...activityBlocks.map(b => Number(b.period.slice(0, 4)))])].sort()
+  const inResults = ['分月明细','SKU 备货','交付','看板'].includes(tab)
+  const activeYear = inResults && resultYears.includes(resultYear) ? resultYear : baseYear
+  const projected = useMemo(() => projections(book,catalogue,{baseYear, year:activeYear,
+    includeMonthly:activeYear === baseYear && Boolean(book.planRun?.at)}),
+    [book, catalogue, baseYear, activeYear])
+  const [budgetYear, setBudgetYear] = useState(baseYear)
+  const legacyActivities = (book.activityPlans || []).filter(a=>a.published && !['monthly-budget','campaign-share'].includes(a.published.mode))
+  const stockFields = ['stockByMonth','stockSnapshotByMonth','stockActualByMonth']
+  const stockBook = activeYear === baseYear ? book : { ...book,
+    ...Object.fromEntries(stockFields.map(k => [k, book.stockByYear?.[activeYear]?.[k]])) }
+  function saveStock(next) {
+    if (activeYear === baseYear) return save(next, false)
+    return save({ ...book, stockByYear: { ...book.stockByYear,
+      [activeYear]: Object.fromEntries(stockFields.filter(k => next[k] !== undefined).map(k => [k,next[k]])) } }, false)
+  }
+  function openActivityMonth(block) {
+    setResultYear(block ? Number(block.period.slice(0, 4)) : baseYear)
+    if (block) setMonth(block.month)
+    changeTab('分月明细')
+  }
+  function useBudget(next, selected, amount) {
+    const current = next.mobByChannel?.[selected]?.[month]
+    const validRows = new Set((next.plans[selected] || []).map(row => row.id))
+    const shares = Object.fromEntries(Object.entries(current?.shares || {}).filter(([id]) => validRows.has(id)))
+    try {
+      const mix = applyMob(next, selected, month, { target: amount, shares })
+      if (!save({ ...next, ...mix, planRun: pendingRun(next) }, false)) return
+      account(selected)
+      changeTab('经营拆解')
+    } catch (error) { fail(error.message) }
+  }
   function save(next, keepUnsavedInBook = true) {
+    if (next.budgetByMonth !== book.budgetByMonth || next.budgetByYear !== book.budgetByYear || next.planRun?.at !== book.planRun?.at) {
+      const issues = calendarErrors(next,baseYear)
+      if (issues.length) { fail(issues.join('；')); return false }
+    }
     // Inline cells keep the uncommitted value in their own editor until the write succeeds.
     if (keepUnsavedInBook) setBook(next)
     if (conflict) return false
     try {
-      if (localStorage.getItem(workspaceKey) !== previous.current) {
+      if (localStorage.getItem(storageKey) !== previous.current) {
         lock(true)
         throw Error('其他页签已更改本地版本。请下载当前备份，再刷新核对')
       }
       const saved = { ...next, savedAt: new Date().toISOString() }
       const json = JSON.stringify(saved)
-      localStorage.setItem(workspaceKey, json)
+      localStorage.setItem(storageKey, json)
       previous.current = json
       setBook(saved)
       fail('')
@@ -505,12 +625,11 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
   function run() {
     setRunIssue('')
     setRunError(null)
-    setRunStamp((s) => s + 1)
     try {
       const next = publishPlan(book, new Date().toISOString())
       if (save(next, false)) {
-        undoLog.current = { Store: [], KOL: [] }
-        notice('已运行并发布 · 交付、看板与分月明细已更新')
+        undoLog.current = { Store: [], Makeup: [], KOL: [] }
+        notice('已运行并发布 · SKU 备货、交付、看板与分月明细已更新')
       }
     } catch (e) {
       setRunIssue(e.message)
@@ -529,7 +648,7 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
   // 分月明细 / 交付 / 看板的就近刷新：只读取最近成功发布的快照，
   // 不发布、不整页重载；保留当前月份 / 类别 / 筛选和本地未运行的修改。
   function refreshResults() {
-    const raw = localStorage.getItem(workspaceKey)
+    const raw = localStorage.getItem(storageKey)
     let stored = null
     try {
       stored = raw ? JSON.parse(raw) : null
@@ -563,14 +682,24 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
       notice('已刷新')
     }
   }
+  function scrollToActivity() {
+    const section=document.getElementById('activity-planning')
+    if(section) section.scrollIntoView({behavior:'smooth',block:'start'})
+    else {
+      changeTab('经营拆解')
+      requestAnimationFrame(()=>document.getElementById('activity-planning')?.scrollIntoView({behavior:'smooth',block:'start'}))
+    }
+  }
   function changeTab(t) {
-    go(t)
+    window.scrollTo({top:0,left:0,behavior:'instant'})
+    go(pageEntry[t] || t)
     setTarget(null)
     notice('')
     focus(null)
     search('')
   }
   function jump(r) {
+    setResultYear(baseYear)
     focus(r.id)
     go('分月明细')
   }
@@ -595,7 +724,7 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
   }
   const diagnostics = {
     本机来源: location.origin,
-    存储键: workspaceKey,
+    存储键: storageKey,
     最近写入结果: error || (book.savedAt ? '成功' : '尚未写入'),
     '当前数据字节（UTF-16）': JSON.stringify(book).length * 2,
     浏览器估算配额: quota ?? '不可用',
@@ -605,19 +734,17 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
     show({ type: 'recipe', entry: findRecipe(published, ref) })
   const results = projected.blocks[month]
   const visibleBlocks = focusRow
-    ? published.plans[channel]
-        .filter((r) => r.id === focusRow)
-        .map((r) => monthlyRow(published, channel, r, month))
+    ? results.some(b=>b.channel===channel && (b.sourceRowId || b.id)===focusRow) ||
+        projected.groups[month].some(g=>g.channel===channel) || (channel==='KOL' && projected.kolGroups[month].some(g=>g.sessions.length))
+      ? results.filter(b=>b.channel===channel && (b.sourceRowId || b.id)===focusRow)
+      : (published.plans[channel] || []).filter(r=>r.id===focusRow).map(r=>monthlyRow(published,channel,r,month))
     : results
-  // A tab kept open across a Vite update may still have an earlier page component.
-  const needsRefresh =
-    (tab === '机制拼法' && !WorkbenchRecipes.savesWholeRecipe) ||
-    (tab === '商品数据源' && !ProductSourceTable.usesProductCard)
+  const isStock = tab === 'SKU 备货'
   const isSheet = tab === '交付'
   const isPlan = tab === '预测总表',
     isMonth = tab === '分月明细'
-  const ran = Boolean(book.planRun?.at)
-  const goPlan = () => changeTab('预测总表')
+  const ran = Boolean(book.planRun?.at) || activityBlocks.length > 0 || kolPublished.length > 0
+  const goPlan = () => changeTab('经营拆解')
   const runnable = hasPlanInputs(book)
   const cleanRun = book.planRun?.at && !book.planRun.dirty
   const lastRun =
@@ -625,12 +752,12 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
     new Date(book.planRun.at).toLocaleString('zh-CN', { hour12: false })
   const warnings = book.planRun?.warnings ?? []
   const reviewNsoRows = channels.flatMap((c) =>
-    book.plans[c]
+    (book.plans[c] || [])
       .filter((r) => !giftPlan(r) && r.reviewNsoUnit)
       .map((r) => c + ' · ' + (r.name || '计划行')),
   )
   const reviewNsoChannels = channels.filter((c) =>
-    book.plans[c].some((r) => !giftPlan(r) && r.reviewNsoUnit),
+    (book.plans[c] || []).some((r) => !giftPlan(r) && r.reviewNsoUnit),
   )
   const runState = cleanRun
     ? '已运行 · ' + lastRun + (warnings.length ? ' · 部分月份未计算' : '')
@@ -639,22 +766,13 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
       : book.planRun?.dirty
         ? '总表已修改，待重新运行'
         : '待运行'
-  const title = tab
-  const pressScene = isPlan
-    ? 'plan'
-    : isMonth
-      ? 'monthly'
-      : isSheet
-        ? 'delivery'
-        : tab === '看板'
-          ? 'board'
-          : tab === '机制拼法'
-            ? 'recipes'
-            : 'products'
+  const title = pageFor[tab] || tab
+  const sections = navGroups
+  const section = sections.find(([, items]) => items.includes(title))?.[0]
   const accountTabs = (
     <AccountTabs
       active={channel}
-      sections={channels.map((id) => ({ id, name: id, rows: book.plans[id] }))}
+      sections={channels.map((id) => ({ id, name: channelNames[id] || id, rows: book.plans[id] || [] }))}
       select={(c) => {
         account(c)
         focus(null)
@@ -683,26 +801,29 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
       <div className="side-brand">
         <strong>FCST</strong>
       </div>
-      {navGroups.map(([group, items]) => (
+      {sections.map(([group, items]) => (
         <nav className="side-group" aria-label={group} key={group}>
           <p className="side-label">{group}</p>
-          {items.map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-current={tab === name ? 'page' : undefined}
-              onClick={() => {
-                changeTab(name)
-                close?.()
-              }}
-            >
-              {name}
-            </button>
-          ))}
+          {items.map((name) => {
+            const NavIcon = navIcon[name]
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-current={title === name ? 'page' : undefined}
+                onClick={() => {
+                  changeTab(name)
+                  close?.()
+                }}
+              >
+                <NavIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+                {name}
+              </button>
+            )
+          })}
         </nav>
       ))}
       <div className="side-foot">
-        <ProofPrint />
         <div className="side-tools">
           <button
             type="button"
@@ -767,10 +888,12 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
             }
           >
             <div className="mast-left">
+              <span className="mast-section">{section}</span>
               <h1>{title}</h1>
             </div>
-            <PressScene scene={pressScene} runStamp={runStamp} />
             <div className="run-area">
+          {importScopes[title] && <SpreadsheetImport book={book} scope={importScopes[title]} year={baseYear} month={month}
+            save={next=>save(next,false)} />}
               <span
                 className="status"
                 role="status"
@@ -790,16 +913,18 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
                       ? hasRecipeDrafts
                         ? '机制草稿未保存'
                         : message
-                      : isSheet || isMonth || tab === '看板'
+                      : isSheet || isMonth || isStock || tab === '看板'
                         ? message ||
-                          (book.planRun?.dirty
-                            ? '总表已修改 · 显示上次运行结果'
+                          (activityBlocks.length || kolPublished.length
+                            ? '当前已发布活动与场次 · 按最新目标实时计算'
+                            : book.planRun?.dirty
+                            ? '历史月计划已修改 · 当前显示其上次运行结果'
                             : cleanRun
                               ? '上次运行 · ' + lastRun
-                              : '待运行 · 请先在总表运行')
+                              : kolPublished.length ? '显示已发布 KOL 场次' : activityBlocks.length ? '显示已计入活动' : '待运行 · 请先在年度计划运行')
                         : message}
               </span>
-              {(isMonth || isSheet || tab === '看板') && (
+              {(isMonth || isSheet || isStock || tab === '看板') && (
                 <button
                   onClick={refreshResults}
                   title="读取最新发布结果，不改动未运行的修改"
@@ -823,6 +948,18 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
             </div>
           </div>
         }
+        {(isPlan || tab==='经营拆解') && <BudgetAllocation key={budgetYear} {...{ book, month, setMonth, save, conflict, baseYear, budgetYear, setBudgetYear }}
+          years={[...new Set([...resultYears,...Object.keys(book.budgetByYear || {}).map(Number),...Object.keys(book.actualByYear || {}).map(Number),...Object.keys(book.periodTypesByYear || {}).map(Number),budgetYear])].sort()}
+          linkBudget={useBudget} goActivity={scrollToActivity} goHistory={()=>changeTab('历史预估')} />}
+        {detailTabs[title] && <div className="workflow-tools">
+          {detailTabs[title] && <div role="group" aria-label={title+'视图'} className="workflow-tabs">
+            {detailTabs[title].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>changeTab(id)}>{label}</button>)}</div>}
+
+        </div>}
+        {(isPlan || isStock || isMonth || tab==='活动目标计划' || tab==='交付' || tab==='看板') && legacyActivities.length>0 &&
+          <p className="notice" role="status">旧版活动待复核，当前需求已排除这些活动：{legacyActivities.map(a=>a.name||'未命名活动').join('、')}。
+            <button onClick={()=>changeTab('活动目标计划')}>核对月内预算</button></p>}
+        {projected.errors.length>0 && <p className="notice error" role="alert">{projected.errors.join('；')}。请在活动排期核对占比、日期覆盖和机制配置。</p>}
         {error && modal?.type !== 'product' && (
           <p className="notice error" role="alert">
             {error}
@@ -837,7 +974,7 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
         )}
         {isPlan &&
           channels.flatMap((c) =>
-            book.plans[c]
+            (book.plans[c] || [])
               .filter((r) => !giftPlan(r) && r.qtyMigration)
               .map((r) => (
                 <p className="notice" role="status" key={c + r.id}>
@@ -845,7 +982,7 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
                   {Object.entries(r.qtyMigration)
                     .map(
                       ([m, item]) =>
-                        m + ' ' + item.qty + ' 件（' + item.reason + '）',
+                        m + ' ' + ceilUnits(item.qty) + ' 件（' + item.reason + '）',
                     )
                     .join('、')}
                   ，对应 NSO 留空，请核对后填写。
@@ -866,14 +1003,45 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
           </p>
         )}
 
+        {tab === 'KOL 工作台' && <KolWorkspace load617={source ? localFile : undefined} {...{book,baseYear,save,conflict}} goStock={() => changeTab('SKU 备货')} />}
+        {(tab==='经营拆解'||tab==='活动目标计划') && <div id="activity-planning" className="monthly-activity-editor">
+          <ActivityPlanning key={budgetYear} {...{book,month,save,conflict,setMonth}} year={budgetYear} baseYear={baseYear} goMonthly={openActivityMonth} />
+        </div>}
+        {tab === '经营拆解' && <>
+          <CampaignMonthlySummary {...{book,baseYear,month,setMonth}} year={budgetYear}
+            goActivity={scrollToActivity} goStock={() => {setResultYear(budgetYear);changeTab('SKU 备货')}} />
+          <details className="legacy-plan-link"><summary>历史月度计划与兼容工具</summary>
+            <p className="planner-note">保留已有月度计划供历史查看与复核。新预估请在上方设置全年目标，并到活动排期分配。</p>
+            <button onClick={() => changeTab('预测总表')}>打开历史年度计划</button>
+            {budgetYear===baseYear && <BusinessBreakdown {...{ book, channel, account, month, setMonth, save, conflict }} goPlan={() => changeTab('预测总表')}
+              settlements={projected.groups[month].filter(g=>g.channel===channel)} goStock={() => changeTab('SKU 备货')} />}
+          </details>
+        </>}
+        {isPlan && <p className="planner-note">历史年度计划兼容工具 · <button onClick={() => changeTab('经营拆解')}>返回全年目标与活动汇总</button></p>}
+        {tab === '历史预估' && book.importHistory?.length > 0 && <section className="ledger-paper import-journal">
+          <h2>Excel 导入记录</h2><div className="history-scroll"><table><thead><tr><th>导入时间</th><th>文件名</th><th>数据类型</th><th>新增 / 更新</th></tr></thead>
+          <tbody>{[...book.importHistory].reverse().map(item=><tr key={item.id}><td>{new Date(item.at).toLocaleString('zh-CN')}</td><th>{item.filename}</th>
+            <td>{item.sheets.join('、')}</td><td>{item.added} / {item.updated}</td></tr>)}</tbody></table></div></section>}
+        {tab === '历史预估' && !source && <p className="catalog-empty">当前可查看工作版本；载入历史档案后，可选择其他版本对比。</p>}
+        {tab === '历史预估' && (
+          <ForecastArchive book={book} archive={source ? archive : {...archive,status:'ready',books:[],forecasts:[],offers:[],products:[]}} choice={historyChoice} setChoice={setHistoryChoice} openSource={openSource} />
+        )}
+        {source && tab === '原表数据' && (
+          <ArchiveBrowser archive={archive} location={archiveLocation} setLocation={setArchiveLocation}
+            localFile={localFile} cache={sourceCache.current} goBack={changeTab} />
+        )}
         {isSheet && !ran && (
           <EmptyState
             title="交付表在运行后生成"
-            hint="在预测总表选择机制并填写月度 NSO（千元），然后运行。"
-            action="去预测总表"
+            hint="在目标计划填写月度大数，再到活动排期分配活动与机制并发布。"
+            action="去目标计划"
             onAction={goPlan}
           />
         )}
+        {isMonth && <div className="month-demand-period" aria-label="月度需求月份"><MonthBar month={month} set={setMonth} /></div>}
+        {(isMonth || isStock || isSheet || tab === '看板') && resultYears.length > 1 &&
+          <label className="planner-year">结果年份 <select aria-label="结果年份" value={activeYear} onChange={e => setResultYear(Number(e.target.value))}>
+            {resultYears.map(y => <option key={y}>{y}</option>)}</select></label>}
         {isPlan && (
           <WorkbenchPlan
             key={channel}
@@ -888,6 +1056,7 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
               undoLog,
             }}
             accountTabs={accountTabs}
+            openMob={() => show({ type: 'mob' })}
             addRow={() => show({ type: 'plan' })}
             inspect={(r) =>
               r.kind === 'bundle'
@@ -899,47 +1068,20 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
             }
             applyRows={applyRows}
             assign={(entry) => show({ type: 'plan', entry })}
-            reference={
-              channel === 'Store' && book.reference.sheet
-                ? () => show({ type: 'reference' })
-                : null
-            }
+            reference={null}
           />
         )}
-        {tab === '商品数据源' &&
-          !needsRefresh &&
-          (book.products.length ? (
-            <ProductSourceTable
-              products={book.products}
-              drafts={productDrafts}
-              filter={filter}
-              search={search}
-              create={(e) => openProduct(null, e.currentTarget)}
-              details={(p, button) => {
-                rememberProductOpener(button)
-                show(
-                  productDrafts.has(p.id)
-                    ? { type: 'product', entry: p }
-                    : { type: 'masterFacts', product: p },
-                )
-              }}
-            />
-          ) : (
-            <EmptyState
-              title="商品数据源为空"
-              hint="先录入商品，再用于机制和计划。"
-              action="新增商品"
-              onAction={() => openProduct(null)}
-            />
-          ))}
-        {needsRefresh && (
-          <p className="delivery-state">
-            页面已更新。
-            <button onClick={() => location.reload()}>刷新工作区</button>
-          </p>
-        )}
-        {tab === '机制拼法' && !needsRefresh && (
+        {tab === '商品数据源' && <UnifiedProducts {...{book,archive,source}} create={openProduct} open={openProduct} choose={prefillProduct} />}
+        {tab === '机制拼法' && (
           <WorkbenchRecipes
+            directory={props=><UnifiedRecipes {...props} {...{book,archive,source,save,conflict}} valuationMonth={month} setValuationMonth={setMonth}
+              activate={(recipe,revision)=>{
+                const same = book.recipes.find(r=>r.id===recipe.id)
+                if (same && same.catalogOfferId!==recipe.catalogOfferId) { fail('机制编号重复，请核对');return false }
+                const recipes=same ? book.recipes.map(r=>r.id===recipe.id ? recipe:r) : [recipe,...book.recipes]
+                return save({...catalogChange(book,'recipes',recipes),offerRevisions:{...book.offerRevisions,[recipe.catalogOfferId]:revision}},false)
+              }} />}
+            valuationMonth={month} setValuationMonth={setMonth}
             book={book}
             channel={channel}
             selected={recipeId}
@@ -952,16 +1094,18 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
             onSaveRecipe={(entry) => upsert('recipes', entry)}
           />
         )}
+        {isMonth && <MonthlyActivityRecords book={book} effective={results} groups={projected.groups[month]} period={activeYear + '-' + String(months.indexOf(month)+1).padStart(2,'0')} />}
         {isMonth &&
           (!ran ? (
             <EmptyState
               title="分月明细在运行后生成"
-              hint="在预测总表选择机制并填写月度 NSO（千元），然后运行。"
-              action="去预测总表"
+              hint="在目标计划填写月度大数，再到活动排期分配活动与机制并发布。"
+              action="去目标计划"
               onAction={goPlan}
             />
           ) : (
             <WorkbenchMonthly
+              hideMonthBar
               {...{ month, recipeLink, focusRow }}
               recipes={[
                 ...published.recipes,
@@ -969,13 +1113,18 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
               ]}
               visible={visibleBlocks.map((b) => ({
                 ...b,
-                account: published.plans[b.channel].find((r) => r.id === b.id)
+                account: b.creator || (published.plans[b.channel] || []).find((r) => r.id === (b.sourceRowId || b.id))
                   ?.account,
               }))}
               selectMonth={setMonth}
               showAll={() => focus(null)}
             />
           ))}
+        {isStock && (
+          <StockForecast load617={source ? localFile : undefined}
+            refresh617={source && ['127.0.0.1', 'localhost'].includes(location.hostname) ? refreshLocal617 : undefined}
+            planYear={activeYear} book={stockBook} save={saveStock} {...{ projected, month, goPlan }} selectMonth={setMonth} />
+        )}
         {isSheet && ran && (
           <WorkbenchDemand
             key={sheet + (target?.sku || '')}
@@ -1001,8 +1150,8 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
           (!ran ? (
             <EmptyState
               title="看板在运行后生成"
-              hint="在预测总表选择机制并填写月度 NSO（千元），然后运行。"
-              action="去预测总表"
+              hint="在目标计划填写月度大数，再到活动排期分配活动与机制并发布。"
+              action="去目标计划"
               onAction={goPlan}
             />
           ) : (
@@ -1023,6 +1172,15 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
             </>
           ))}
       </main>
+      {modal?.type === 'mob' && (
+        <MobDialog {...{ book, channel, month, setMonth }} close={() => show(null)}
+          apply={(period, entry) => {
+            const next = applyMob(book, channel, period, entry)
+            const ok = save({ ...book, ...next, planRun: pendingRun(book) }, false)
+            if (ok) setRunIssue('')
+            return ok
+          }} />
+      )}
       {modal?.type === 'reference' && (
         <Dialog wide title="框架源值与目标" onClose={() => show(null)}>
           <Reference reference={book.reference} rows={rows} />
@@ -1091,10 +1249,11 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
           ) : (
             <ProductEditor
               initial={modal.entry}
-              draft={productDrafts.get(modal.entry?.id ?? null)}
-              onDraft={(value) => productDraft(modal.entry?.id ?? null, value)}
+              prefill={modal.prefill}
+              draft={productDrafts.get(productDraftKey)}
+              onDraft={(value) => productDraft(productDraftKey, value)}
               cancel={() => {
-                productDraft(modal.entry?.id ?? null, null)
+                productDraft(productDraftKey, null)
                 closeProduct()
               }}
               error={error}
@@ -1110,8 +1269,14 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
               }
               onDelete={() => removeProduct(modal.entry)}
               save={(p) => {
+                const code = String(p.omsCode || '').trim().toUpperCase()
+                if (code && book.products.some(other => other.id !== p.id && [other.omsCode, other.catalogOriginSku]
+                    .some(value => String(value || '').trim().toUpperCase() === code))) {
+                  fail('该 P 码已在商品库中，请编辑对应的商品。')
+                  return
+                }
                 if (upsert('products', p)) {
-                  productDraft(modal.entry?.id ?? null, null)
+                  productDraft(productDraftKey, null)
                   closeProduct()
                 }
               }}
@@ -1121,6 +1286,7 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
       )}
       {(modal?.type === 'recipe' || modal?.type === 'draftRecipe') && (
         <RecipeEditor
+          valuationMonth={month}
           initial={modal.entry}
           archived={published.recipeArchive?.recipes.some(
             (r) => r.id === modal.entry?.id,
@@ -1131,7 +1297,7 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
           channel={channel}
           openMonth={tab === '分月明细' ? month : ''}
           related={channels.flatMap((c) =>
-            published.plans[c]
+            (published.plans[c] || [])
               .filter((row) => row.ref === modal.entry?.id)
               .map((row) => ({ channel: c, row })),
           )}
@@ -1262,7 +1428,7 @@ function Workbench({ initial, catalogue, raw, migrationError }) {
                   setRunError(null)
                   setRecipeDrafts({})
                   setProductDrafts(new Map())
-                  undoLog.current = { Store: [], KOL: [] }
+                  undoLog.current = { Store: [], Makeup: [], KOL: [] }
                   setDataStamp((s) => s + 1)
                   show(null)
                 }

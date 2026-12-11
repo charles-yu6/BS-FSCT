@@ -1,13 +1,16 @@
+import { formatUnits } from './unit-count.js'
 import { materialLabel } from './meeting-catalog'
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { layouts, sheetTotals, sheetValue, sum } from './delivery-model'
+import { layouts, sheetDisplayTotals, sheetDisplayValue, sum } from './delivery-model'
 
 const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const cellWidth = (col) =>
   !col.label ? 16 : Math.max(64, Math.round(col.width * 7 + 8))
 function cellText(value, col, sourceLabels) {
-  if (value == null || (!sourceLabels && value === 0)) return ''
+  if (value == null) return ''
+  if (col.group?.metric === 'qty') return formatUnits(value, '')
+  if (!sourceLabels && value === 0) return ''
   if (typeof value !== 'number') return sourceLabels ? value : materialLabel(value)
   const displayed =
     col.group?.metric === 'nso' && col.numberFormat?.includes('0,')
@@ -29,7 +32,7 @@ export function Delivery({ name, model, target, sourceLabels = false, rawTitles 
   const [bounds, measure] = useState({ x: 0, y: 0, w: 1000, h: 600 })
   const [changes, setChanges] = useState(new Map())
   const [keyScroll, setKeyScroll] = useState(0)
-  const totals = useMemo(() => sheetTotals(spec, sheet), [spec, sheet])
+  const totals = useMemo(() => sheetDisplayTotals(spec, sheet), [spec, sheet])
   const freeze = Number(spec.freeze.xSplit)
   const keys = spec.columns.slice(0, freeze)
   const keyWidth = keys.reduce((n, c) => n + cellWidth(c), 0)
@@ -128,7 +131,7 @@ export function Delivery({ name, model, target, sourceLabels = false, rawTitles 
       ? c.i === spec.skuIndex
         ? 'TOTAL'
         : totals[c.i]
-      : sheetValue(c, r)
+      : sheetDisplayValue(c, r)
   }
   function keyCells(r) {
     return keys.map((c) => {
@@ -343,7 +346,7 @@ export function Delivery({ name, model, target, sourceLabels = false, rawTitles 
                 >
                   <td>{p.sku}</td>
                   <td>{p.name}</td>
-                  <td>{cellText(sum(p.quantities), {})}</td>
+                  <td>{formatUnits(sum(p.quantities),'')}</td>
                 </tr>
               ))}
             </tbody>

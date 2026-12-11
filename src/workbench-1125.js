@@ -1,14 +1,17 @@
+import { compactActivitySnapshots, refreshedSchedules } from './activity-planning.js'
+import { kolCalendarGroups, publishedSessions } from './kol-calendar.js'
+import { activeSchedules, monthlyBudgets, periodKey, settleMonth, workingYear } from './monthly-budget.js'
+import { validPlanningFields } from './planning-validation.js'
+import { validForecastFields } from './forecast-stock.js'
 import { months, priceIssue, unitsFromNso } from './model.js'
 import { deliveryFromItems, sum } from './delivery-model.js'
 
 export const workspaceKey = 'fcst-workbench-1125-v1'
-export const channels = ['Store', 'KOL']
-export const categories = ['FG/FOC', 'FG', 'FOC', 'POSM1']
+export const channels = ['Store', 'Makeup', 'KOL']
+export const categories = ['FG/FOC', 'FG', 'FOC', 'POSM1', 'FOC/POSM1', 'FG/POSM1', 'FG/FOC/POSM1']
 export const emptyMonths = () => months.map(() => null)
 export const freshId = () => crypto.randomUUID()
-// 件数/套数只读展示一律千分位整数；合计先加全精度原值再舍入，空值保持 — 不显示 0。
-export const formatQty = (v) =>
-  v == null ? '—' : Math.round(v).toLocaleString('en-US')
+export { formatUnits as formatQty } from './unit-count.js'
 const finite = Number.isFinite
 const validNumber = (n) => finite(n) && n >= 0
 const yuanPerThousand = 1000
@@ -135,6 +138,7 @@ export function selectionIssues(recipe, products, { allowBlankMonth = false } = 
 
 export const giftPlan = (row) => row.kind === 'single' && ['POSM1', 'FOC'].includes(row.role)
 export function planPrice(book, row) {
+  if (row.kind === 'source' && row.provenance && row.sourceName) return row.sourceRsp
   if (row.kind === 'bundle') return findRecipe(book, row.ref)?.rsp
   return row.rsp ?? book.products.find((p) => p.id === row.ref)?.rrp
 }
@@ -150,6 +154,7 @@ function migratePlanInputs(book) {
   let needsRun = false
   const plans = {}
   for (const channel of channels) {
+    if (!book.plans[channel]) continue
     plans[channel] = book.plans[channel].map((row) => {
       const gift = giftPlan(row)
       // Old NSO cells were labelled yuan. Their numbers may have been entered in
@@ -214,12 +219,18 @@ export function catalogDeleteIssue(book, key, id, editingRecipes = []) {
   const published = publishedBook(book)
   const kind = key === 'recipes' ? 'bundle' : 'single'
   for (const channel of channels) {
-    const row = [...book.plans[channel], ...published.plans[channel]]
+    const row = [...(book.plans[channel] || []), ...(published.plans[channel] || [])]
       .find(r => r.kind === kind && r.ref === id)
     if (row) return channel + ' 计划「' + (row.name || row.id) + '」正在引用'
   }
+  if (key === 'recipes' && (book.kolSessions || []).some(s=>s.allocations.some(a=>a.ref===id) || s.published?.blocks.some(b=>b.ref===id)))
+    return 'KOL 达人场次正在引用该机制'
+  for (const activity of book.activityPlans || []) {
+    if (activity.waves.some(wave => wave.allocations.some(a => a.kind === kind && a.ref === id)))
+      return '活动「' + (activity.name || '草稿') + '」正在引用'
+  }
   if (key === 'products') {
-    const publishedRecipes = channels.flatMap(c => published.plans[c]
+    const publishedRecipes = channels.flatMap(c => (published.plans[c] || [])
       .filter(r => r.kind === 'bundle').map(r => findRecipe(published, r.ref)))
     const recipes = [...book.recipes, ...(book.recipeArchive?.recipes || []),
       ...publishedRecipes, ...editingRecipes]
@@ -230,10 +241,10 @@ export function catalogDeleteIssue(book, key, id, editingRecipes = []) {
 }
 
 export function hasPlanInputs(book) {
-  return channels.some((c) => book.plans[c].some((r) =>
+  return channels.some((c) => book.plans[c]?.some((r) =>
     Object.keys((giftPlan(r) ? r.qty : r.inputNso) || {}).length ||
     (!book.planRun && Object.keys(r.qtyMigration || {}).length),
-  ) || book.planRun?.plans[c].some((r) => Object.keys(r.qty).length))
+  ) || book.planRun?.plans[c]?.some((r) => Object.keys(r.qty).length))
 }
 
 export function runPlan(book, at) {
@@ -249,6 +260,7 @@ function calculatePlan(book, at, publishing) {
   const drafts = { ...book.plans }
   const warnings = []
   for (const channel of channels) {
+    if (!book.plans[channel]) continue
     plans[channel] = book.plans[channel].map((row, index) => {
       const gift = giftPlan(row)
       if (gift && !publishing) return row
@@ -290,7 +302,7 @@ function calculatePlan(book, at, publishing) {
       return { ...row, qty }
     })
   }
-  return { ...book, plans: drafts, planRun: { plans, at, dirty: false, ...(warnings.length && { warnings }) } }
+  return { ...book, plans: drafts, planRun: { plans, at, dirty: false, ...(publishing && { mobByChannel:book.mobByChannel || {} }), ...(warnings.length && { warnings }) } }
 }
 
 export function readBackup(text, onMigration, seed) {
@@ -336,10 +348,15 @@ export function readBackup(text, onMigration, seed) {
     (typeof a.release === 'string' && recipes(a.recipes) && pending(a.pending))
   const values = (map) => map && typeof map === 'object' && !Array.isArray(map) &&
     Object.entries(map).every(([m, n]) => months.includes(m) && validNumber(n))
-  const plans = (rows) => channels.every((ch) => listed(rows?.[ch]) &&
+  const componentQuantities = changes => changes && typeof changes === 'object' && !Array.isArray(changes) &&
+    Object.entries(changes).every(([period, entries]) => months.includes(period) && entries &&
+      typeof entries === 'object' && !Array.isArray(entries) && Object.values(entries).every(validNumber))
+  const plans = (rows) => channels.every((ch) => (ch === 'Makeup' && rows?.[ch] === undefined) || listed(rows?.[ch]) &&
     rows[ch].every((r) => ['bundle', 'single'].includes(r.kind) && values(r.qty) &&
+      (r.scenario === undefined || ['base', 'extra'].includes(r.scenario)) &&
       (r.inputMode === undefined || ['nso', 'units'].includes(r.inputMode)) &&
       (r.inputNso === undefined || values(r.inputNso)) &&
+      (r.componentQty === undefined || componentQuantities(r.componentQty)) &&
       (r.reviewNsoUnit === undefined || r.reviewNsoUnit === true) &&
       (r.giftDraft === undefined || values(r.giftDraft)) &&
       (r.qtyMigration === undefined || (r.qtyMigration && typeof r.qtyMigration === 'object' &&
@@ -349,7 +366,7 @@ export function readBackup(text, onMigration, seed) {
     (p) => typeof p.shortName === 'string' && categories.includes(p.category),
   )
   if (
-    b?.version !== 1 ||
+    b?.version !== 1 || !validForecastFields(b) || !validPlanningFields(b) ||
     (b.nsoInputUnit !== undefined && b.nsoInputUnit !== nsoInputUnit) ||
     !b.reference ||
     typeof b.reference !== 'object' ||
@@ -374,8 +391,9 @@ export function readBackup(text, onMigration, seed) {
   const normalized = active.every((r, i) => r === b.recipes[i]) ? b : { ...b, recipes: active }
   const released = applyRecipeRelease(normalized, seed)
   const upgraded = migratePlanInputs(released)
-  if (upgraded !== b) onMigration?.(upgraded)
-  return upgraded
+  const compacted=compactActivitySnapshots(upgraded)
+  if (compacted !== b) onMigration?.(compacted)
+  return compacted
 }
 
 export function sharesFor(recipe, month) {
@@ -424,7 +442,7 @@ function pairingIssues(parts) {
   return issues
 }
 
-export function recipeIssues(r, products, month, { allowBlankMonth = false } = {}) {
+export function recipeIssues(r, products, month, { allowBlankMonth = false, negotiatedPrice = false } = {}) {
   const issues = []
   if (!r.name?.trim()) issues.push('缺 Product')
   if (!validNumber(r.rsp)) issues.push('缺父行 RSP')
@@ -478,7 +496,7 @@ export function recipeIssues(r, products, month, { allowBlankMonth = false } = {
       issues.push('公共组件重复，请在同一行填写实际每套件数')
     if (!fg.length) issues.push('缺 FG 卖品')
     else if (
-      Math.abs(
+      !negotiatedPrice && Math.abs(
         fg.reduce((a, l) => a + l.qty * componentPrice(l, l.product, month), 0) - r.rsp,
       ) > 1e-7
     )
@@ -493,7 +511,28 @@ export function recipeIssues(r, products, month, { allowBlankMonth = false } = {
   return [...new Set(issues)]
 }
 
-export function monthlyRow(book, channel, row, month) {
+// Identify an occurrence by material and purpose so unrelated line reordering
+// never transfers a saved monthly quantity to another component.
+export function keyedRecipeLines(recipe) {
+  const occurrences = new Map()
+  return recipe.lines.map(line => {
+    const material = [recipe.id, line.sku, line.role, line.group || '', line.pair || '']
+    const key = JSON.stringify(material)
+    const occurrence = occurrences.get(key) || 0
+    occurrences.set(key, occurrence + 1)
+    return { line, key: JSON.stringify([...material, occurrence]) }
+  })
+}
+
+function effectiveRecipe(book, row, month) {
+  const recipe = findRecipe(book, row.ref)
+  const overrides = row.componentQty?.[month]
+  if (!recipe || !overrides) return recipe
+  return { ...recipe, lines: keyedRecipeLines(recipe).map(({ key, line }) =>
+    Object.hasOwn(overrides, key) ? { ...line, qty: overrides[key] } : line) }
+}
+
+export function monthlyRow(book, channel, row, month, pricingOptions) {
   const single = row.kind === 'single'
   const p = single && book.products.find((x) => x.id === row.ref)
   const recipe = single
@@ -516,7 +555,7 @@ export function monthlyRow(book, channel, row, month) {
           },
         ],
       }
-    : findRecipe(book, row.ref)
+    : effectiveRecipe(book, row, month)
   const n = row.qty[month] ?? null
   const block = {
     id: row.id,
@@ -526,7 +565,7 @@ export function monthlyRow(book, channel, row, month) {
     n,
     lines: [],
     reasons: [],
-    month,
+    month, scenario: row.scenario || 'base',
   }
   if (!recipe)
     return { ...block, reasons: ['待人工选择' + (single ? '单品' : '机制')] }
@@ -539,7 +578,7 @@ export function monthlyRow(book, channel, row, month) {
           : []),
         ...(!validNumber(recipe.lines[0].price) ? ['参考价待确认'] : []),
       ]
-    : recipeIssues(recipe, book.products, month)
+    : recipeIssues(recipe, book.products, month, pricingOptions)
   if (!single && !['通用', channel].includes(recipe.channel))
     reasons.push('机制渠道不符')
   if (reasons.length) return { ...block, reasons }
@@ -592,18 +631,65 @@ export function monthlyRow(book, channel, row, month) {
   }
 }
 
-export function projections(workspace, catalogue) {
+export function planCalendar(workspace, {baseYear=workingYear(workspace), year=baseYear, includeMonthly=year===baseYear} = {}) {
   const book = publishedBook(workspace)
-  const items = new Map(),
-    blocks = {},
-    unresolved = new Set()
+  const snapshots = refreshedSchedules(workspace,baseYear)
+  const budgets = monthlyBudgets(workspace, year, baseYear)
+  const blocks = {}, groups = {}, kolGroups = {}, errors = snapshots.flatMap(s=>s.calculationIssues||[])
+  const sessions = publishedSessions(workspace)
+  for (const month of months) {
+    if(workspace.periodTypesByYear?.[year]?.[month]==='act'){
+      blocks[month]=[];groups[month]=[];kolGroups[month]=[]
+      continue
+    }
+    const normal = includeMonthly ? channels.flatMap(channel =>
+      (book.plans[channel] || []).filter(row => row.qty[month] != null)
+        .map(row => monthlyRow(book, channel, row, month))) : []
+    const period = periodKey(year,month)
+    const kol = kolCalendarGroups(sessions,period,normal,budgets?.[month])
+    const campaignKol = new Set(snapshots.filter(s=>s.allocationMode==='campaign-share').flatMap(s=>s.stages.filter(w=>w.period.slice(0,4)===String(year)&&w.channel==='KOL').map(w=>w.scenario)))
+    const managed = new Set(kol.filter(g=>g.sessions.length && !g.issue && !campaignKol.has(g.scenario)).map(g=>g.scenario))
+    const replaced = item => item.channel==='KOL' && managed.has(item.scenario || 'base')
+    const schedules = managed.size ? snapshots.map(s=>({...s,windows:s.windows.filter(w=>w.period!==period || !replaced(w))})) : snapshots
+    const result = settleMonth(managed.size ? normal.filter(b=>!replaced(b)) : normal,schedules,period,budgets?.[month],workspace.planRun?.mobByChannel ?? workspace.mobByChannel)
+    const sessionsInMonth = kol.filter(g=>managed.has(g.scenario)).flatMap(g=>g.sessions.flatMap(p=>p.blocks))
+    blocks[month] = managed.size ? [...result.blocks,...sessionsInMonth].sort((a,b)=>(a.periodStart||period+'-01').localeCompare(b.periodStart||period+'-01')) : result.blocks
+    for(const scenario of campaignKol) {
+      const entries=sessions.filter(s=>s.date.slice(0,7)===period&&s.scenario===scenario)
+      const stages=snapshots.filter(s=>s.allocationMode==='campaign-share').flatMap(s=>s.stages.filter(w=>w.period===period&&w.channel==='KOL'&&w.scenario===scenario))
+      for(const stage of stages) {
+        const matched=entries.filter(s=>s.date>=stage.start&&s.date<=stage.end)
+        const used=matched.reduce((t,s)=>t+s.salesTarget,0)
+        if(used>stage.target+1e-8) errors.push(period+' · 达播场次合作目标超过活动波段目标：'+stage.name)
+        const ratio=stage.target>0?Math.max(0,(stage.target-used)/stage.target):0
+        blocks[month]=blocks[month].map(b=>b.channel==='KOL'&&b.scenario===scenario&&b.waveId===stage.waveId&&b.activityId===stage.activityId&&b.period===period?{...b,n:b.n*ratio,nso:b.nso*ratio,lines:b.lines.map(l=>({...l,demand:l.demand*ratio,...(l.salesRevenue!=null&&{salesRevenue:l.salesRevenue*ratio})}))}:b)
+      }
+      for(const session of entries) {
+        if(!stages.some(w=>session.date>=w.start&&session.date<=w.end)) errors.push(session.date+' · 达播场次尚未归属已发布的活动日期')
+        blocks[month].push(...session.blocks)
+      }
+    }
+    groups[month] = result.groups
+    kolGroups[month] = kol
+    errors.push(...result.errors,...kol.map(g=>g.issue).filter(Boolean))
+  }
+  return {blocks,groups,kolGroups,errors}
+}
+
+export function calendarErrors(workspace, baseYear=workingYear(workspace)) {
+  const years = new Set(activeSchedules(workspace).flatMap(s=>s.windows.map(w=>Number(w.period.slice(0,4)))))
+  for (const s of publishedSessions(workspace)) years.add(Number(s.date.slice(0,4)))
+  return [...years].flatMap(year => planCalendar(workspace, {baseYear,year,
+    includeMonthly:year===baseYear && Boolean(workspace.planRun?.at)}).errors)
+}
+
+export function projections(workspace, catalogue, options) {
+  const book = publishedBook(workspace)
+  const { blocks,groups,kolGroups,errors } = planCalendar(workspace,options)
+  const items = new Map(), unresolved = new Set()
   for (const [i, month] of months.entries()) {
-    blocks[month] = []
-    for (const channel of channels)
-      for (const row of book.plans[channel]) {
-        if (row.qty[month] == null) continue
-        const b = monthlyRow(book, channel, row, month)
-        blocks[month].push(b)
+    for (const b of blocks[month]) {
+        const channel = b.channel
         if (b.reasons.length) unresolved.add(b.id)
         for (const l of b.lines) {
           const p = l.product,
@@ -617,6 +703,7 @@ export function projections(workspace, catalogue) {
               firstMonth: i,
               prices: new Set(),
               channels: new Map(),
+              channelScenarioQuantities: new Map(),
               channelRevenue: new Map(),
               quantities: emptyMonths(),
               revenue: emptyMonths(),
@@ -632,21 +719,25 @@ export function projections(workspace, catalogue) {
           }
           add(item.quantities, l.demand)
           add(item.channels.get(channel), l.demand)
+          const quantityScope = channel + '/' + (b.scenario || 'base')
+          if (!item.channelScenarioQuantities.has(quantityScope)) item.channelScenarioQuantities.set(quantityScope, emptyMonths())
+          add(item.channelScenarioQuantities.get(quantityScope), l.demand)
           if (l.role === 'FG') {
-            add(item.revenue, l.demand * l.price)
-            add(item.channelRevenue.get(channel), l.demand * l.price)
+            add(item.revenue, l.salesRevenue ?? (l.salesDemand ?? l.demand) * l.price)
+            add(item.channelRevenue.get(channel), l.salesRevenue ?? (l.salesDemand ?? l.demand) * l.price)
           }
         }
       }
   }
+  const stockPendingBlocks=Object.values(blocks).flat().filter(b=>b.stockPending)
   return {
-    blocks,
-    delivery: deliveryFromItems(
+    blocks, groups, kolGroups, errors,stockPendingBlocks,stockPendingCount:stockPendingBlocks.length,
+    delivery: {...deliveryFromItems(
       items,
       book.workspaceMode === 'products-only' ? null : catalogue,
       new Map(),
       new Map(),
       unresolved.size,
-    ),
+    ),stockPendingBlocks},
   }
 }

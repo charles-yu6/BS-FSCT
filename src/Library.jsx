@@ -1,3 +1,4 @@
+import { ceilUnits } from './unit-count.js'
 import { materialLabel } from './meeting-catalog'
 import React, { useState } from 'react'
 import {
@@ -482,7 +483,7 @@ function SourceRecipe({ bundle, onClose }) {
                     <td>{materialLabel(c.category)}</td>
                     <td>{c.sku}</td>
                     <td>{c.name}</td>
-                    <td>{c.qty ?? ''}</td>
+                    <td>{ceilUnits(c.qty) ?? ''}</td>
                     <td>{c.ratio == null ? '' : format(c.ratio)}</td>
                   </tr>
                 ))}

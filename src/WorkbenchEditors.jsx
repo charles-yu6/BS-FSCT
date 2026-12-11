@@ -1,4 +1,7 @@
+import { ceilUnits } from './unit-count.js'
 import React, { useState } from 'react'
+import { componentValuePrice, componentValueRole, recipePreCoupon } from './pre-coupon'
+import { PreCoupon } from './PreCoupon'
 import { Dialog } from './controls'
 import { months } from './model'
 import {
@@ -141,7 +144,7 @@ export function SkuSelect({
           <p>
             {selected.fullName} · {selected.omsCode} · {selected.gcode} ·{' '}
             {selected.dmdUnit} · {selected.category} · RRP{' '}
-            {selected.rrp ?? '待确认'} 元/件 · 库存 {selected.sfdy ?? '待确认'}
+            {selected.rrp ?? '待确认'} 元/件 · 库存 {ceilUnits(selected.sfdy) ?? '待确认'}
           </p>
         </details>
       )}
@@ -151,6 +154,7 @@ export function SkuSelect({
 
 export function ProductEditor({
   initial,
+  prefill,
   draft,
   onDraft,
   save,
@@ -168,6 +172,7 @@ export function ProductEditor({
         pairType: '',
         texture: '',
         origin: '',
+        ...prefill,
       },
   )
   const update = (key) => (value) => {
@@ -208,7 +213,7 @@ export function ProductEditor({
                           ? '件'
                           : undefined
                     }
-                    value={p[key]}
+                    value={key==='sfdy' ? ceilUnits(p[key]) : p[key]}
                     change={update(key)}
                     type={type}
                     {...productFieldRules(key)}
@@ -305,7 +310,7 @@ export function FrontCells({ r, channel, line, p, single }) {
         p?.omsCode,
         line.role,
         line.offer || p?.shortName,
-        line.qty,
+        ceilUnits(line.qty),
         line.price ?? p?.rrp,
       ]
     : [
@@ -324,7 +329,7 @@ export function FrontCells({ r, channel, line, p, single }) {
   return values.map((v, i) => <td key={i}>{v ?? '—'}</td>)
 }
 
-export function RecipeReadDetails({ recipe, products, channel = recipe.channel }) {
+export function RecipeReadDetails({ recipe, products, channel = recipe.channel, valuationMonth = 'Jan' }) {
   const lines = recipe.referenceLines?.length
     ? [...recipe.lines, ...recipe.referenceLines]
     : recipe.lines
@@ -334,6 +339,8 @@ export function RecipeReadDetails({ recipe, products, channel = recipe.channel }
         {channel} · RSP {recipe.rsp ?? '未填写'} 元/套 ·{' '}
         {lines.length} 个组件
       </p>
+      <PreCoupon value={recipePreCoupon(recipe, products, valuationMonth)}
+        label={(months.indexOf(valuationMonth) + 1) + ' 月 · 每套'} />
       <div
         className="wb-scroll recipe-read-lines"
         role="region"
@@ -349,6 +356,7 @@ export function RecipeReadDetails({ recipe, products, channel = recipe.channel }
                 '适用范围',
                 '件 / 套',
                 '源 RRP（元/件）',
+                '券前价值（元/件）',
                 '配套组',
               ].map((label) => (
                 <th key={label} scope="col">
@@ -375,8 +383,10 @@ export function RecipeReadDetails({ recipe, products, channel = recipe.channel }
                       line.group ||
                       '全部规格共用'}
                   </td>
-                  <td>{line.qty ?? ''}</td>
+                  <td>{ceilUnits(line.qty) ?? ''}</td>
                   <td>{product?.rrp ?? ''}</td>
+                  <td>{componentValueRole(line) === 'exclude' ? '排除' : componentValueRole(line)
+                    ? componentValuePrice(line, product, valuationMonth) ?? '待确认' : '用途待确认'}</td>
                   <td>{line.pair || ''}</td>
                 </tr>
               )
@@ -430,6 +440,7 @@ export function RecipeEditor({
   related = [],
   jump,
   openMonth,
+  valuationMonth,
 }) {
   if (!initial)
     return (
@@ -447,6 +458,7 @@ export function RecipeEditor({
         <h3>{initial.name}</h3>
         <RecipeReadDetails
           recipe={initial}
+          valuationMonth={valuationMonth}
           products={products}
           channel={initial.channel === '通用' ? channel : initial.channel}
         />

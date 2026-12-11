@@ -1,3 +1,4 @@
+import { ceilUnits } from './unit-count.js'
 import React from 'react'
 import { Search } from 'lucide-react'
 import { productColumns } from './WorkbenchEditors'
@@ -94,7 +95,7 @@ export function ProductSourceTable({
                       scope={isName ? 'row' : undefined}
                       data-field={key}
                     >
-                      <span className="source-value">{product[key] ?? ''}</span>
+                      <span className="source-value">{(key === 'sfdy' ? ceilUnits(product[key]) : product[key]) ?? ''}</span>
                       {isName && drafts?.has(product.id) && (
                         <small>未保存草稿</small>
                       )}

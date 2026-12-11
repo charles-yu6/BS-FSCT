@@ -219,7 +219,7 @@ import {
   rowFigures,
   monthTotals,
 } from '../src/plan-view.js'
-test('plan figures distinguish blanks, imported zeros, entered zeros and rounded zeros', () => {
+test('plan figures distinguish blanks, imported zeros, entered zeros and positive fractions', () => {
   const row = {
     nso: ['', 0, '0', 0, 2, -2, 5],
     source: {
@@ -230,10 +230,10 @@ test('plan figures distinguish blanks, imported zeros, entered zeros and rounded
   const raw = [0, 0, 0, 0, 0.2, -0.2, null]
   const result = rowFigures(row, raw)
   assert.deepEqual(result.nso, ['', '', '', 0, 2, -2, 5])
-  assert.deepEqual(result.units, [null, null, null, 0, 0, 0, null])
+  assert.deepEqual(result.units, [null, null, null, 0, 1, 0, null])
   for (const i of [0, 1, 2, 3])
     assert.deepEqual(monthTotals([result], i), { nso: null, units: null })
-  assert.deepEqual(monthTotals([result], 4), { nso: 2, units: 0 })
+  assert.deepEqual(monthTotals([result], 4), { nso: 2, units: 0.2 })
   assert.deepEqual(monthTotals([result], 6), { nso: 5, units: null })
   const offset = [
     { nso: [2], units: [0] },
@@ -242,14 +242,14 @@ test('plan figures distinguish blanks, imported zeros, entered zeros and rounded
   assert.deepEqual(monthTotals(offset, 0), { nso: 0, units: 0 })
   assert.deepEqual(raw, [0, 0, 0, 0, 0.2, -0.2, null])
 })
-test('monthly display rounds each product first; dirty snapshots retain unrelated rows', () => {
+test('monthly product quantities display whole units; dirty snapshots retain unrelated rows', () => {
   const run = [
     { rowId: 'a', units: [0.49, 1.49, 0, null] },
     { rowId: 'b', units: [1.5, 1.5] },
   ]
   const book = { run, dirty: false }
-  assert.deepEqual(displayedUnits(currentUnits(book).get('a')), [0, 1, 0, null])
-  assert.equal(sumInputs(displayedUnits(run[0].units)), 1)
+  assert.deepEqual(displayedUnits(currentUnits(book).get('a')), [1, 2, 0, null])
+  assert.equal(sumInputs(displayedUnits(run[0].units)), 3)
   assert.equal(sumInputs(displayedUnits(run[1].units)), 4)
   const edited = { ...book, ...invalidateRows(book, ['a']) }
   assert.deepEqual([...currentUnits(edited).keys()], ['b'])

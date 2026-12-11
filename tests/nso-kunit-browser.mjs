@@ -7,7 +7,7 @@ import { products, recipe } from './workbench-1125-fixture.mjs'
 import { workspaceKey } from '../src/workbench-1125.js'
 import { measure } from './visual-system.mjs'
 
-// NSO 千元专项浏览器验收：旧版元值迁入提示、1721/1800 点例显示 956、
+// NSO 千元专项浏览器验收：旧版元值迁入提示、1721/1800 点例显示 957、
 // 草稿不改上次运行快照、双渠道合计、0 与空、保存刷新。
 export async function verifyNsoKunit(browser, base) {
   const shots = process.env.FCST_1125_SHOTS
@@ -125,23 +125,23 @@ export async function verifyNsoKunit(browser, base) {
   await tab('Store')
   assert.equal(await store.getByLabel('Jan NSO（千元）').inputValue(), '1721')
 
-  // 4) 运行：1721 千元 / RSP 1800 元 = 956.111… 件，显示千分位整数 956。
+  // 4) 运行：1721 千元 / RSP 1800 元 = 956.111… 件，显示千分位整数 957。
   await run.click()
   assert.equal(await review.count(), 0)
-  assert.equal(await qty(store, 'Jan').innerText(), '956')
-  // 表内显示整数，悬停、存储和 data-demand 保留全精度。
-  assert.equal(await qty(store, 'Jan').getAttribute('title'), exact)
+  assert.equal(await qty(store, 'Jan').innerText(), '957')
+  // 表内显示整数，悬停显示整数，存储和 data-demand 保留全精度。
+  assert.equal(await qty(store, 'Jan').getAttribute('title'), '957')
   assert.equal((await book()).planRun.plans.Store[0].qty.Jan, 1721000 / 1800)
   // 行内年度列与表尾合计：NSO 直接加千元原值，正装先加原数再取整。
   assert.deepEqual(await store.locator('td.year-cell').allTextContents(), [
     '1,721',
-    '956',
+    '957',
   ])
   const feet = page.locator('.finance-sheet tfoot tr')
   assert.equal(await feet.nth(0).locator('td').nth(0).innerText(), '1,721')
   assert.equal(await feet.nth(0).locator('td').nth(12).innerText(), '1,721')
-  assert.equal(await feet.nth(1).locator('td').nth(0).innerText(), '956')
-  assert.equal(await feet.nth(1).locator('td').nth(12).innerText(), '956')
+  assert.equal(await feet.nth(1).locator('td').nth(0).innerText(), '957')
+  assert.equal(await feet.nth(1).locator('td').nth(12).innerText(), '957')
 
   // 5) 全精度传到分月明细：需求属性保留原数，NSO（元）列精确到元。
   await store.locator('.plan-link').click()
@@ -153,11 +153,11 @@ export async function verifyNsoKunit(browser, base) {
   )
   await openSource1125(page)
   const parent = await page.locator('.wb-parent').first().innerText()
-  assert.match(parent, /956/)
+  assert.match(parent, /957/)
   assert.doesNotMatch(parent, /956\.111111/)
   assert.match(parent, /1,721,000/)
 
-  // 6) 三表导出为全精度原值（FG 表 O5=Jan 件数、CN5=Jan NSO 元）。
+  // 6) 三表导出件数向上取整、金额保留原值（FG 表 O5=Jan 件数、CN5=Jan NSO 元）。
   await nav('交付')
   const exportPromise = page.waitForEvent('download')
   await page
@@ -169,13 +169,13 @@ export async function verifyNsoKunit(browser, base) {
   const fg = await xlsx.file('xl/worksheets/sheet3.xml').async('string')
   const cell = (ref) =>
     Number(fg.match(new RegExp('<c r="' + ref + '"[^>]*><v>([^<]+)</v>'))?.[1])
-  assert.ok(Math.abs(cell('O5') - 1721000 / 1800) < 1e-9, 'FG Jan 件数全精度')
+  assert.equal(cell('O5'), 957, 'FG Jan 件数向上取整')
   assert.equal(cell('CN5'), 1721000)
 
   // 7) 新建草稿不改上次运行快照，重新运行后才更新。
   await nav('预测总表')
   await store.getByLabel('Jan NSO（千元）').fill('3000')
-  assert.equal(await qty(store, 'Jan').innerText(), '956')
+  assert.equal(await qty(store, 'Jan').innerText(), '957')
   assert.equal((await book()).planRun.plans.Store[0].qty.Jan, 1721000 / 1800)
   assert.match(
     await page.locator('.mast .status').getAttribute('title'),
@@ -197,14 +197,14 @@ export async function verifyNsoKunit(browser, base) {
   assert.equal((await book()).plans.Store[0].inputNso.Jan, 3000)
   assert.equal(await qty(store, 'Jan').innerText(), '1,667')
 
-  // 9) 双渠道：KOL Feb 1721 千元同样运行出 956，合计直接加千元原值。
+  // 9) 双渠道：KOL Feb 1721 千元同样运行出 957，合计直接加千元原值。
   await tab('KOL')
-  assert.equal(await qty(kol, 'Feb').innerText(), '956')
+  assert.equal(await qty(kol, 'Feb').innerText(), '957')
   const kfeet = page.locator('.finance-sheet tfoot tr')
   assert.equal(await kfeet.nth(0).locator('td').nth(1).innerText(), '1,721')
-  assert.equal(await kfeet.nth(1).locator('td').nth(1).innerText(), '956')
+  assert.equal(await kfeet.nth(1).locator('td').nth(1).innerText(), '957')
 
-  // 10) 截图证据：956 与千元表头，1440 亮 / 1080 矮窗暗。
+  // 10) 截图证据：957 与千元表头，1440 亮 / 1080 矮窗暗。
   if (shots) {
     await tab('Store')
     for (const [width, theme] of [

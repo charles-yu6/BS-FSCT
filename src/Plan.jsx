@@ -1,3 +1,4 @@
+import { ceilUnits } from './unit-count.js'
 import React, { Fragment, useRef, useState } from 'react'
 import { Boxes, ChevronDown, Filter, Plus } from 'lucide-react'
 import { Dialog, Picker } from './controls'
@@ -202,7 +203,7 @@ function ProductRow({ entry, index, options, updateRow, choose, edit }) {
               key={m}
               data-month={i} data-quarter-start={i % 3 === 0 || undefined}
               aria-label={name + ' · ' + m + ' Unit'}
-              title={figures.units[i] == null ? '' : String(raw[i])}
+              title={figures.units[i] == null ? '' : String(ceilUnits(raw[i]) ?? '')}
             >
               {showNumber(figures.units[i])}
             </td>
@@ -210,7 +211,7 @@ function ProductRow({ entry, index, options, updateRow, choose, edit }) {
         )}
         <td></td>
         <td className="year-cell" data-year="units">
-          {showNumber(sumInputs(figures.units))}
+          {showNumber(ceilUnits(sumInputs(figures.rawUnits ?? figures.units)))}
         </td>
       </tr>
       <tr className="product-gap" aria-hidden="true"><td colSpan={17} /></tr>
@@ -385,14 +386,14 @@ export function Plan({
                   <td colSpan={2}></td>
                   {totals.map((v, i) => (
                     <td key={i} data-total={i} data-quarter-start={i % 3 === 0 || undefined}>
-                      {showNumber(v)}
+                      {showNumber(metric === 'NSO' ? v : ceilUnits(v))}
                     </td>
                   ))}
                   <td data-year="nso">
                     {metric === 'NSO' ? showNumber(sumInputs(totals)) : ''}
                   </td>
                   <td data-year="units">
-                    {metric !== 'NSO' ? showNumber(sumInputs(totals)) : ''}
+                    {metric !== 'NSO' ? showNumber(ceilUnits(sumInputs(totals))) : ''}
                   </td>
                 </tr>
               ))}

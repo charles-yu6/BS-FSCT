@@ -1,0 +1,9 @@
+.wb1125 .spreadsheet-import { margin: .6rem 0 1rem; }
+.wb1125 .spreadsheet-import-actions,.wb1125 .import-preview-buttons { display:flex;gap:.5rem;align-items:center;flex-wrap:wrap; }
+.wb1125 .spreadsheet-import p { margin:.4rem 0;font-size:.82rem;color:var(--muted); }
+.wb1125 .spreadsheet-import [role=alert],.wb1125 .import-preview [role=alert] { color:var(--accent,#8d3045); }
+.wb1125 .import-preview { padding:0 1.2rem 1.2rem; }
+.wb1125 .import-preview-table { overflow:auto;max-height:45vh;margin:1rem 0; }
+.wb1125 .import-preview table { width:100%;border-collapse:collapse;font-size:.85rem; }
+.wb1125 .import-preview :is(th,td) { padding:.5rem;border-bottom:1px solid var(--line);text-align:left; }
+.wb1125 .import-preview-buttons { justify-content:flex-end;margin-top:1rem; }

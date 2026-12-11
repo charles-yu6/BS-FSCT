@@ -1,3 +1,4 @@
+import { formatUnits, sumSkuUnits } from './unit-count.js'
 import { materialLabel } from './meeting-catalog'
 import React, { useId, useLayoutEffect, useRef, useState } from 'react'
 import { months } from './model'
@@ -85,7 +86,7 @@ export function Kpis({ items, qty, nso, componentDescription = '当前计划四�
       label: 'FY27 组件件数',
       description: componentDescription,
       unit: '件',
-      value: sum(components),
+      value: sumSkuUnits(items, item=>item.sku, item=>sum(item.quantities)),
       values: components,
     },
     {
@@ -111,7 +112,7 @@ export function Kpis({ items, qty, nso, componentDescription = '当前计划四�
             {k.label}
           </div>
           <div className="kpi-reading">
-            <strong>{formatNumber(k.value)}</strong>
+            <strong>{k.unit === '件' ? formatUnits(k.value,'') : formatNumber(k.value)}</strong>
             {k.value != null && <span>{k.unit}</span>}
           </div>
           <Sparkline values={k.values} />
@@ -124,6 +125,7 @@ export function Kpis({ items, qty, nso, componentDescription = '当前计划四�
 export function Plot({
   label = materialLabel,
   data,
+  countData,
   series,
   unit,
   share = false,
@@ -143,6 +145,7 @@ export function Plot({
     ro.observe(wrap.current)
     return () => ro.disconnect()
   }, [])
+  const reading = (key,i) => unit === '件' ? formatUnits(countData?.[key]?.[i] ?? data[key]?.[i], '') : formatNumber(data[key]?.[i])
   const trend = !stack
   const height = trend ? (width < 490 ? 230 : 289) : 107
   const floor = height - 20,
@@ -190,7 +193,7 @@ export function Plot({
         return (
           label(k) +
           '  ' +
-          formatNumber(value) +
+          reading(k,i) +
           ' ' +
           unit +
           (total ? ' · ' + formatNumber((value / total) * 100) + '%' : '')
@@ -376,7 +379,7 @@ export function Plot({
                         ' · ' +
                         label(cat) +
                         ' · ' +
-                        formatNumber(v) +
+                        reading(cat,i) +
                         ' ' +
                         unit +
                         (total
@@ -436,7 +439,7 @@ export function Plot({
                 ' · ' +
                 series
                   .filter((k) => Number.isFinite(data[k]?.[i]))
-                  .map((k) => label(k) + ' ' + formatNumber(data[k][i]) + ' ' + unit)
+                  .map((k) => label(k) + ' ' + reading(k,i) + ' ' + unit)
                   .join(' · ')
               }
               onPointerEnter={(e) => show(e, i)}

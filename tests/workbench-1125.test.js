@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { applyMob, inboundBalance, mobSummary, procurementRows, read617Snapshots } from '../src/forecast-stock.js'
 import {
   applyRecipeRelease,
   catalogChange,
@@ -13,6 +14,7 @@ import {
   findRecipe,
   initialBook,
   inventoryOrder,
+  keyedRecipeLines,
   monthlyRow,
   projections,
   readBackup,
@@ -215,15 +217,15 @@ test('N 来自当月 BB，O 按规格，公共一次，FOC 参考价值、销售
   )
   assert.equal(calc('Apr').nso, null)
 })
-test('件数显示：全精度原值只在显示时舍入为千分位整数，空值显示 —', () => {
+test('件数显示：全精度原值只在显示时向上取整为千分位整数，空值显示 —', () => {
   // 补充材料点例：FG 3927.2、FOC 956.111111、POSM1 15486.8
-  assert.equal(formatQty(3927.2), '3,927')
-  assert.equal(formatQty(956.111111), '956')
+  assert.equal(formatQty(3927.2), '3,928')
+  assert.equal(formatQty(956.111111), '957')
   assert.equal(formatQty(15486.8), '15,487')
   // 追加点例：756.6 / 629.4 / 2187.3 / 1407.8
   assert.equal(formatQty(756.6), '757')
-  assert.equal(formatQty(629.4), '629')
-  assert.equal(formatQty(2187.3), '2,187')
+  assert.equal(formatQty(629.4), '630')
+  assert.equal(formatQty(2187.3), '2,188')
   assert.equal(formatQty(1407.8), '1,408')
   assert.equal(formatQty(0), '0')
   assert.equal(formatQty(null), '—')
@@ -701,4 +703,474 @@ test('a release-only backup migration writes once and keeps the published catalo
   assert.equal(writes, 1)
   const updated = projections(publishPlan(reopened, at)).blocks.Jan[0]
   assert.equal(updated.lines.find(l => l.sku === 'g').demand, 200)
+})
+
+test('部分 MOB 分配贯通计划发布，手填 NSO、未知比例与其他月份独立', () => {
+  const single = { id: 'direct', kind: 'single', ref: 'a', role: 'FG', qty: {}, inputNso: { Jan: 0.1 } }
+  const setup = { ...book, plans: { ...book.plans, Store: [book.plans.Store[0], single] } }
+  const partial = { target: 4, shares: { test: 25 } }
+  const next = { ...setup, ...applyMob(setup, 'Store', 'Jan', partial) }
+  assert.equal(next.plans.Store[0].inputNso.Jan, 1)
+  assert.equal(next.plans.Store[0].inputNso.Feb, 0.8)
+  assert.deepEqual(next.plans.Store[1], single)
+  assert.deepEqual(mobSummary(partial), { total: 25, remaining: 3, over: false })
+  const run = publishPlan(next, '2026-01-01T01:00:00Z')
+  assert.deepEqual(run.planRun.plans.Store.map(row => row.qty.Jan), [50, 5])
+  assert.deepEqual(readBackup(JSON.stringify(run)), run)
+  assert.throws(() => applyMob(next, 'Store', 'Jan', { target: 4, shares: { test: 80, direct: 21 } }))
+  assert.throws(() => applyMob(next, 'Store', 'Jan', { shares: { test: 30 } }))
+  const noShares = { target: 4, shares: {} }
+  assert.equal(applyMob(next, 'Store', 'Jan', noShares).plans.Store[0].inputNso.Jan, undefined)
+  assert.equal(applyMob(next, 'Store', 'Jan', { ...noShares, shares: { test: 0 } }).plans.Store[0].inputNso.Jan, 0)
+  const manuallyChanged = { ...next, plans: { ...next.plans, Store: [
+    { ...next.plans.Store[0], inputNso: { Jan: 0.5 } }, single,
+  ] } }
+  assert.equal(applyMob(manuallyChanged, 'Store', 'Jan', noShares).plans.Store[0].inputNso.Jan, 0.5)
+})
+
+test('同一实物 SKU 合并渠道及用途后扣一次当月库存，日期与缺库存均保留未知', () => {
+  const date = '2026-01-01'
+  const stock = { 'DEMO-a': 90, 'DEMO-b': 0, 'DEMO-e': 1000 }
+  const gift = { id: 'kol', kind: 'single', ref: 'a', role: 'FOC', qty: { Jan: 3 } }
+  const draft = { ...book, plans: { ...book.plans, KOL: [gift] },
+    stockByMonth: { Jan: stock }, stockSnapshotByMonth: { Jan: date } }
+  const published = publishPlan(draft, date + 'T09:00:00Z')
+  const restored = readBackup(JSON.stringify(published))
+  const blocks = projections(restored, null).blocks
+  const jan = procurementRows(blocks.Jan, stock, date)
+  const fg = jan.find(row => row.sku === 'DEMO-a')
+  assert.deepEqual(fg, { sku: 'DEMO-a', name: '示例主品', Store: 100, Makeup: null, KOL: 3, roles: ['FG', 'FOC'],
+    storeBase: 100, kolBase: 3, storeExtra: null, kolExtra: null, makeupBase: null, makeupExtra: null, productCodes: ['DEMO-DUP'],
+    demand: 103, stock: 90, actual: null, remaining: 103, gap: 13, purchase: 13 })
+  assert.equal(jan.find(row => row.sku === 'DEMO-b').purchase, 120)
+  assert.equal(jan.find(row => row.sku === 'DEMO-e').purchase, 0)
+  assert.equal(jan.find(row => row.sku === 'DEMO-c').purchase, null)
+  assert.ok(procurementRows(blocks.Jan, stock).every(row => row.purchase === null))
+  const feb = procurementRows(blocks.Feb, restored.stockByMonth.Feb, restored.stockSnapshotByMonth.Feb)
+  assert.ok(feb.every(row => row.stock === null && row.KOL === null && row.purchase === null))
+  const component = demand => [{ channel: 'Store', lines: [{ product: products[0], role: 'FG', demand }] }]
+  assert.equal(procurementRows(component(12.01), stock, date)[0].purchase, 0)
+  assert.equal(procurementRows(component(100.01), stock, date)[0].purchase, 11)
+  assert.equal(procurementRows(component(100.00000000000001), stock, date)[0].purchase, 10)
+  for (const invalid of [
+    { stockByMonth: { Jan: { 'DEMO-a': -1 } } },
+    { stockSnapshotByMonth: { Jan: '2026-02-30' } },
+    { mobByChannel: { Store: { Jan: { target: 1, shares: { test: -1 } } } } },
+  ]) assert.throws(() => readBackup(JSON.stringify({ ...restored, ...invalid })), /备份结构无效/)
+})
+
+test('经营拆解按行与月份覆盖每套用量，MOB 发布、库存与旧月份沿用同一拆分', () => {
+  const original = publishPlan(book, '2026-01-01T00:00:00Z')
+  const giftKey = keyedRecipeLines(recipe).find(({ line }) => line.role === 'FOC').key
+  const input = { ...original, plans: { ...original.plans, KOL: [{ ...original.plans.Store[0], id: 'kol-plan' }] } }
+  const mixed = { ...input, ...applyMob(input, 'Store', 'Jan', { target: 2, shares: { test: 50 } }) }
+  mixed.plans = { ...mixed.plans, Store: mixed.plans.Store.map(row => ({ ...row,
+    componentQty: { Jan: { [giftKey]: 3 } },
+  })) }
+  const run = readBackup(JSON.stringify(publishPlan(mixed, '2026-01-02T00:00:00Z')))
+  const { blocks } = projections(run, null)
+  const jan = procurementRows(blocks.Jan, { 'DEMO-e': 10 }, '2026-01-01').find(row => row.sku === 'DEMO-e')
+  assert.equal(jan.Store, 150)
+  assert.equal(jan.KOL, 100)
+  assert.equal(jan.purchase, 240)
+  assert.equal(blocks.Feb.find(block => block.channel === 'Store').lines.find(line => line.role === 'FOC').qty, 1)
+  assert.equal(projections(original, null).blocks.Jan[0].lines.find(line => line.role === 'FOC').demand, 100)
+  const reversed = { ...mixed, recipes: [{ ...recipe, lines: [...recipe.lines].reverse() }] }
+  assert.equal(publishPlan(reversed, '2026-01-03T00:00:00Z').planRun.plans.Store[0].qty.Jan, 50)
+  assert.equal(monthlyRow(reversed, 'Store', mixed.plans.Store[0], 'Jan').lines.find(line => line.role === 'FOC').qty, 3)
+  const edited = structuredClone(run)
+  edited.plans.Store[0].componentQty.Jan[giftKey] = -1
+  assert.throws(() => readBackup(JSON.stringify(edited)), /备份结构无效/)
+})
+
+test('券前折扣与 Off% 逐规格计算，公共件一次、当月分摊价值、券及包材排除', async () => {
+  const { recipePreCoupon, addSourceValueRoles, historicalPreCoupon } = await import('../src/pre-coupon.js')
+  const inputs = {
+    ...recipe, rsp: 999, coupon: 17,
+    lines: [
+      { sku: 'a', role: 'FG', qty: 2, price: 50 },
+      { sku: 'e', role: 'FOC', qty: 1, price: 10 },
+      { sku: 'b', role: 'POSM1', qty: 2, valueRole: 'gift', priceByMonth: { Jan: 10 }, price: 40, group: 'v1' },
+      { sku: 'c', role: 'POSM1', qty: 1, valueRole: 'gift', price: 30, group: 'v2' },
+      { sku: 'd', role: 'POSM1', qty: 5, valueRole: 'exclude', price: 400 },
+    ],
+  }
+  const jan = recipePreCoupon(inputs, products, 'Jan')
+  assert.equal(jan.mainValue, 100)
+  assert.equal(jan.giftValue, 34)
+  assert.equal(jan.discount, 100 / 134)
+  assert.equal(jan.off, 1 - 100 / 134)
+  assert.deepEqual(jan.groups.map(g => [g.giftValue, g.discount]), [[30,100/130],[40,100/140]])
+  const feb = recipePreCoupon(inputs, products, 'Feb', { [keyedRecipeLines(inputs)[1].key]: 3 })
+  assert.equal(feb.giftValue, 72.5)
+  const noMix = recipePreCoupon(inputs, products, 'Jan', {}, [null, null])
+  assert.equal(noMix.discount, null)
+  assert.equal(noMix.off, null)
+  assert.equal(noMix.groups[0].discount, 100 / 130)
+  const unclear = structuredClone(inputs)
+  delete unclear.lines[2].valueRole
+  assert.equal(recipePreCoupon(unclear, products, 'Jan').discount, null)
+  assert.equal(recipePreCoupon(unclear, products, 'Jan', {}, [0, 100]).discount, 100 / 140)
+  const roleRestored = addSourceValueRoles([unclear], [inputs])[0]
+  assert.equal(recipePreCoupon(roleRestored, products, 'Jan').discount, jan.discount)
+  const noValue = { ...inputs, lines: inputs.lines.map(l => l.sku === 'e' ? { ...l, valueUnitPrice: null } : l) }
+  assert.equal(recipePreCoupon(noValue, products, 'Jan').off, null)
+  const referenceOnly = { ...inputs, variants: [], lines: [
+    { sku: 'a', role: 'FG', qty: 1, price: 20, valueUnitPrice: 50 },
+    { sku: 'e', role: 'FOC', qty: 2, price: 0, valueUnitPrice: 5 },
+    { role: '券', qty: null, price: null }, { role: '耗材', qty: 3, price: 100 },
+  ] }
+  assert.equal(recipePreCoupon(referenceOnly, products, 'Jan').discount, 50 / 60)
+  assert.deepEqual(historicalPreCoupon({ mainValue: 100, giftValue: 0 }), { mainValue: 100, giftValue: 0, discount: 1, off: 0 })
+  assert.equal(historicalPreCoupon({ mainValue: 0, giftValue: 0 }).discount, null)
+  assert.equal(historicalPreCoupon({ price: 100 }), null)
+  assert.ok(Math.abs(historicalPreCoupon({ discount: 0.72, off: 0.28 }).off - 0.28) < 1e-10)
+})
+
+test('四个备货页按渠道、场景与实际用途拆分，617 P码库存与截至同天的已用件数只在TTL扣减', () => {
+  const product = { shortName: '测试商品', omsCode: ' P100 ', gcode: '006' }
+  const blocks = [
+    ['Store', undefined, 'FG', 20], ['Makeup', 'base', 'FG', 5], ['KOL', 'Base', 'FOC', 10],
+    ['Store', 'Extra', 'FOC', 7], ['KOL', 'extra', 'FG', 8], ['KOL', 'extra', 'POSM1', 0],
+  ].map(([channel, scenario, role, demand]) => ({ channel, scenario, lines: [{ product, role, demand }] }))
+  const [latest, prior] = read617Snapshots({ snapshots: [
+    { date: '2026-11-01', available: { P100: 0 } },
+    { date: '2026-11-08', warehouse: '示例发货仓', available: { ' p100 ': 25 } },
+  ] })
+  const rows = (tab, actuals, snap = latest) => procurementRows(blocks, snap.available, snap.date, { tab, actuals })
+  assert.equal(latest.warehouse, '示例发货仓')
+  const [ttl] = rows('TTL', { P100: 9 })
+  assert.deepEqual([ttl.storeBase, ttl.makeupBase, ttl.kolBase, ttl.storeExtra, ttl.makeupExtra, ttl.kolExtra], [20, 5, 10, 7, null, 8])
+  assert.deepEqual([ttl.demand, ttl.stock, ttl.actual, ttl.remaining, ttl.purchase], [50, 25, 9, 41, 16])
+  assert.deepEqual([ttl.sku, ttl.productCodes], ['P100', ['006']])
+  const [fg] = rows('FG', { P100: 9 }), [foc] = rows('FOC'), [posm] = rows('POSM')
+  assert.deepEqual([fg.demand, fg.stock, fg.purchase, fg.actual, foc.demand, foc.stock, foc.remaining, posm.demand],
+    [33, 25, null, null, 17, 25, null, 0])
+  assert.deepEqual([fg.kolBase, foc.storeBase, posm.kolExtra], [null, null, 0])
+  assert.equal(rows('TTL', undefined, prior)[0].purchase, 50)
+  assert.equal(rows('TTL', undefined)[0].actual, null)
+  assert.equal(rows('TTL', { P100: 0 })[0].actual, 0)
+  assert.equal(rows('TTL', { P100: 99 })[0].purchase, 0)
+  assert.equal(rows('TTL', undefined, { date: latest.date, available: {} })[0].purchase, null)
+  assert.deepEqual(read617Snapshots(null), [])
+  assert.throws(() => read617Snapshots({ snapshots: [prior, prior] }), /日期/)
+  assert.throws(() => read617Snapshots({ snapshots: [{ date: latest.date, available: { P100: null } }] }), /库存记录/)
+  const captured = { Nov: { '2026-11-08': { P100: 9 } } }
+  assert.deepEqual(readBackup(JSON.stringify({ ...book, stockActualByMonth: captured })).stockActualByMonth, captured)
+  assert.deepEqual(readBackup(JSON.stringify({ ...book, stockByYear: { 2027: { stockActualByMonth: captured } } }))
+    .stockByYear['2027'].stockActualByMonth, captured)
+  assert.throws(() => readBackup(JSON.stringify({ ...book, stockByYear: { wrong: {} } })), /备份结构无效/)
+  for (const bad of [{ Nov: { 'not-a-date': { P100: 0 } } }, { Nov: { '2026-11-08': { P100: -1 } } }])
+    assert.throws(() => readBackup(JSON.stringify({ ...book, stockActualByMonth: bad })), /备份结构无效/)
+})
+
+test('跨年多波段从对应年份工作预算预留，金额与手动归月在重开后保持', async () => {
+  const { inspectActivity, savedActivityBlocks, splitPeriods, updateActivity } = await import('../src/activity-planning.js')
+  const source = {...initialBook({ products, recipes:[recipe] }),planningYear:2026,
+    budgetByMonth:{Dec:{Makeup:{extra:4},KOL:{base:2}}}, budgetByYear:{2027:{Jan:{Makeup:{extra:4},KOL:{base:2}}}}}
+  const allocation = { id:'a1', kind:'single', ref:'a', mode:'amount', value:3 }
+  const wave = { id:'w1', name:'第一段', start:'2026-12-31', end:'2027-01-02', channel:'Makeup',
+    scenario:'extra', target:4, allocations:[allocation] }
+  const second = { ...wave, id:'w2', name:'第二段', channel:'KOL', scenario:'base', target:2,
+    splits:{ '2026-12':25, '2027-01':75 }, allocations:[{ ...allocation, mode:'mob', value:50 }] }
+  const a = { id:'e', name:'跨年档期', start:wave.start, end:wave.end, waves:[wave,second] }
+  const draft = updateActivity(source,a)
+  assert.deepEqual(savedActivityBlocks(draft),[])
+  assert.deepEqual(splitPeriods(wave.start,wave.end).map(p=>p.days),[1,2])
+  assert.deepEqual(splitPeriods('2028-02-28','2028-03-01').map(p=>p.days),[2,1])
+  assert.deepEqual(inspectActivity(source,a).errors,[])
+  const partialBudget = { ...a, target:8 }
+  assert.deepEqual(inspectActivity(source,partialBudget).budget,{ assigned:6, remaining:2, over:false, missing:0 })
+  const partial = updateActivity(source,partialBudget,'publish')
+  assert.equal(readBackup(JSON.stringify(partial)).activityPlans[0].target,8)
+  const overBudget = { ...a, target:5 }
+  assert.equal(updateActivity(source,overBudget).activityPlans[0].target,5)
+  assert.throws(()=>updateActivity(source,overBudget,'publish'),/超过活动总目标/)
+  assert.throws(()=>updateActivity(source,{...a,target:0},'publish'),/超过活动总目标/)
+  assert.deepEqual(inspectActivity(source,{...a,target:8,waves:[wave,{...second,target:null}]}).budget,
+    { assigned:4, remaining:4, over:false, missing:1 })
+  assert.throws(()=>updateActivity(source,{...a,waves:[{...wave,splits:{'2026-12':40,'2027-01':50}}]},'publish'),/100%/)
+  assert.throws(()=>updateActivity(source,{...a,waves:[{...wave,target:1}]},'publish'),/超过/)
+  const posted = updateActivity(draft,a,'publish','2026-12-01T00:00:00Z')
+  assert.deepEqual(readBackup(JSON.stringify(posted)),posted)
+  const blocks = savedActivityBlocks(posted)
+  assert.deepEqual(blocks.map(b=>[b.period,b.channel,b.scenario,Math.round(b.nso),b.lines[0].product.id]),
+    [['2026-12','Makeup','extra',1000,'a'],['2027-01','Makeup','extra',2000,'a'],
+      ['2026-12','KOL','base',250,'a'],['2027-01','KOL','base',750,'a']])
+  const savedAgain = updateActivity(posted,{...a,name:'编辑草稿'})
+  assert.deepEqual(savedActivityBlocks(savedAgain),blocks)
+  const newPost = updateActivity(savedAgain,a,'publish')
+  assert.equal(savedActivityBlocks(newPost).length,4)
+  const jan = projections(newPost,null,{baseYear:2026,year:2027,includeMonthly:false})
+  assert.equal(jan.blocks.Dec.length,0)
+  assert.ok(Math.abs(jan.delivery.items[0].quantities[0]-137.5)<1e-8)
+  assert.equal(savedActivityBlocks(updateActivity(newPost,a,'withdraw')).length,0)
+})
+
+test('彩妆工作预算、旧渠道和场景备份可共存', async () => {
+  const { channelBudget } = await import('../src/activity-planning.js')
+  const old = initialBook({ products })
+  const mixed = { ...old, budgetByMonth:{ Nov:{ TTL:{base:5,extra:0},Makeup:{base:2,extra:0} } },
+    plans:{...old.plans, Makeup:[{id:'m',kind:'single',ref:'a',role:'FG',scenario:'extra',qty:{},inputNso:{Nov:2}}]} }
+  const posted = publishPlan(mixed,'2026-10-01T00:00:00Z')
+  assert.deepEqual(readBackup(JSON.stringify(posted)),posted)
+  assert.equal(channelBudget({base:2}),null)
+  assert.equal(channelBudget({base:2,extra:0}),2)
+  assert.equal(projections(posted).blocks.Nov[0].scenario,'extra')
+  assert.equal(projections(posted).delivery.items[0].channels.get('Makeup')[10],100)
+  assert.throws(()=>readBackup(JSON.stringify({...mixed,plans:{...mixed.plans,Makeup:[{...mixed.plans.Makeup[0],scenario:'bad'}]}})),/备份/)
+  assert.throws(()=>readBackup(JSON.stringify({...mixed,activityPlans:[{id:'x',waves:null}]})),/备份/)
+})
+
+test('617 待入库按来源字段的包含关系汇总，总库存保留缺项，采购只用可用库存抵扣', () => {
+  const incoming = { ' p100 ': { purchaseTwoDays: 3, transferPending: 5, purchasePending: 10 } }
+  const raw = { date: '2026-11-01', available: { P100: 5 }, incoming }
+  const snap = mode => read617Snapshots({ snapshots: [{ ...raw, inboundMode: mode }] })[0]
+  const balance = snapshot => inboundBalance(snapshot.available.P100, snapshot.incoming.P100, snapshot.inboundMode)
+  const included = snap('purchase-includes-near-term')
+  assert.deepEqual([balance(included).pending, balance(included).total], [15, 20])
+  assert.deepEqual([balance(snap('disjoint')).pending, balance(snap('disjoint')).total], [18, 23])
+  assert.equal(balance(snap('unverified')).total, null)
+  assert.equal(balance(snap('unverified')).missing, '口径待核')
+  assert.equal(snap('future-mode').inboundMode, 'unverified')
+  const absent = read617Snapshots({ snapshots: [{ date: raw.date, available: raw.available }] })[0]
+  assert.equal(balance(absent).pending, null)
+  assert.equal(balance(absent).missing, '待补分项')
+  const partlyFilled = { purchaseTwoDays: null, transferPending: 2, purchasePending: 10 }
+  assert.equal(inboundBalance(0, partlyFilled, 'disjoint').total, null)
+  assert.equal(inboundBalance(0, partlyFilled, 'purchase-includes-near-term').total, 12)
+  assert.equal(inboundBalance(null, partlyFilled, 'purchase-includes-near-term').total, null)
+  assert.equal(inboundBalance(7, { purchaseTwoDays: 0, transferPending: 0, purchasePending: 0 }, 'unverified').total, 7)
+  const plan = [{ channel: 'Store', lines: [{ role: 'FG', demand: 20,
+    product: { omsCode: 'P100', shortName: '示例商品', gcode: '0010' } }] }]
+  assert.equal(procurementRows(plan, included.available, included.date)[0].purchase, 15)
+})
+
+test('10.20 至 11.11 活动占用月预算，常规按互斥日期重算 SKU，其他渠道及场景保持原数', async () => {
+  const {updateActivity} = await import('../src/activity-planning.js')
+  const row = {id:'regular',kind:'single',role:'FG',ref:'a',qty:{},inputNso:{Oct:20,Nov:10}}
+  const baseline = { ...initialBook({products,recipes:[recipe]}),planningYear:2026,
+    plans:{Store:[row,{...row,id:'extra',scenario:'extra',inputNso:{Oct:3,Nov:7}}], KOL:[{...row,id:'kol'}]},
+    budgetByMonth:{Oct:{Store:{base:30,extra:999},KOL:{base:999}}} }
+  const original = publishPlan(baseline,'2026-10-01T00:00:00Z')
+  const w = {id:'wave',name:'主波段',start:'2026-10-20',end:'2026-11-11',channel:'Store',scenario:'base',target:8,
+    splits:{'2026-10':50,'2026-11':50}, allocations:[{id:'offer',kind:'bundle',ref:recipe.id,mode:'mob',value:75}]}
+  const a={id:'campaign',name:'秋季',start:w.start,end:w.end,waves:[w]}
+  const posted=updateActivity(original,a,'publish')
+  const output=projections(readBackup(JSON.stringify(posted)))
+  const groups = m => output.blocks[m].filter(b=>b.channel==='Store' && b.scenario==='base')
+  assert.deepEqual(groups('Oct').map(b=>[b.periodStart,b.periodEnd,Math.round(b.nso)]),
+    [['2026-10-01','2026-10-19',26000],['2026-10-20','2026-10-31',3000]])
+  assert.deepEqual(groups('Nov').map(b=>[b.periodStart,b.periodEnd,Math.round(b.nso)]),
+    [['2026-11-01','2026-11-11',3000],['2026-11-12','2026-11-30',6000]])
+  for (const m of ['Oct','Nov']) {
+    const g=output.groups[m][0]
+    assert.equal(g.activityUnassigned,1)
+    assert.equal(groups(m).reduce((s,b)=>s+b.nso/1000,0)+g.activityUnassigned,g.budget)
+    assert.equal(groups(m).find(b=>b.activityId).lines.find(l=>l.role==='FOC').demand,150)
+    for (const ch of ['extra','kol']) assert.equal(output.blocks[m].find(b=>b.id===ch).nso,projections(original).blocks[m].find(b=>b.id===ch).nso)
+  }
+  assert.equal(output.groups.Oct[0].source,'工作预算')
+  assert.equal(output.groups.Nov[0].source,'已发布月销售额')
+  assert.throws(()=>updateActivity(posted,{...a,id:'overlap'},'publish'),/波段日期重叠/)
+  assert.throws(()=>updateActivity(original,{...a,waves:[{...w,target:70}]},'publish'),/超过月预算/)
+  const old={...posted,activityPlans:posted.activityPlans.map(e=>({...e,published:{blocks:e.published.blocks,at:e.published.at}}))}
+  assert.deepEqual(projections(readBackup(JSON.stringify(old))).blocks,projections(original).blocks)
+  assert.deepEqual(projections(updateActivity(posted,a,'withdraw')).blocks,projections(original).blocks)
+})
+
+test('同月多个活动按档外天数分配常规金额，全月覆盖或缺少权重的余额留待分配', async () => {
+  const {updateActivity} = await import('../src/activity-planning.js')
+  const row={id:'ordinary',kind:'single',role:'FG',ref:'a',qty:{},inputNso:{Nov:30}}
+  const source={...initialBook({products,store:[row]}),planningYear:2026,budgetByMonth:{Nov:{Store:{base:30}}}}
+  const regular=publishPlan(source,'2026-10-01T00:00:00Z')
+  const event=(id,start,end,target=3)=>({id,name:id,start,end,waves:[{id:'w',name:id,start,end,channel:'Store',scenario:'base',target,
+    allocations:[{id:'s',kind:'single',ref:'a',mode:'amount',value:target}]}]})
+  const first=event('前段','2026-11-03','2026-11-05'), second=event('后段','2026-11-11','2026-11-15',5)
+  const revised=updateActivity(updateActivity(regular,first,'publish'),second,'publish')
+  const blocks=projections(revised).blocks.Nov
+  assert.deepEqual(blocks.map(b=>[b.periodStart.slice(-2),b.periodEnd.slice(-2),Math.round(b.nso)/1000]),
+    [['01','02',2],['03','05',3],['06','10',5],['11','15',5],['16','30',15]])
+  const all=projections(updateActivity(regular,event('整月','2026-11-01','2026-11-30'),'publish'))
+  assert.equal(all.blocks.Nov.length,1)
+  assert.equal(all.groups.Nov[0].unassigned,27)
+  assert.match(all.groups.Nov[0].reason,/全月/)
+  const noWeights=projections(updateActivity({...source,plans:{Store:[],KOL:[]}},first,'publish'))
+  assert.equal(noWeights.blocks.Nov.length,1)
+  assert.equal(noWeights.groups.Nov[0].unassigned,27)
+  const fraction=publishPlan({...source,...applyMob(source,'Store','Nov',{target:30,shares:{ordinary:50}})},'2026-10-01T00:00:00Z')
+  const partial=projections(updateActivity(fraction,first,'publish'))
+  assert.equal(partial.groups.Nov[0].unassigned,13.5)
+  assert.equal(partial.blocks.Nov.reduce((s,b)=>s+b.nso/1000,0),16.5)
+  assert.throws(()=>updateActivity({...source,budgetByMonth:{}},first,'publish'),/工作预算/)
+})
+
+test('同一 P 码汇总后向上取整，正微量、真实小数和浮点整数边界能区分', async () => {
+  const {ceilUnits,sumSkuUnits} = await import('../src/unit-count.js')
+  assert.deepEqual([1660.49,3+Number.EPSILON*2,3.000000001,1e-16,0,-0.3,null,undefined].map(ceilUnits),
+    [1661,3,4,1,0,0,null,null])
+  assert.equal(sumSkuUnits([['P1',.24],['P1',.25],['P2',.1]],x=>x[0],x=>x[1]),2)
+  assert.equal(sumSkuUnits([],x=>x[0],x=>x[1]),null)
+  const line = demand=>({role:'FG',demand,product:{omsCode:'P1',shortName:'商品'}})
+  const [row]=procurementRows([{channel:'KOL',lines:[line(1000.25),line(660.24)]}],{P1:4163},'2026-11-01')
+  assert.deepEqual([row.kolBase,row.demand,row.remaining].map(ceilUnits),[1661,1661,1661])
+  assert.equal(row.purchase,0)
+  const [consumed]=procurementRows([{channel:'Store',lines:[line(10.000000000000002)]}],
+    {P1:0},'2026-11-01',{actuals:{P1:10}})
+  assert.equal(consumed.purchase,0)
+})
+
+import { initialOfferRevision, mergedProducts, prepareOffer } from '../src/unified-catalog.js'
+import { allocationTarget } from '../src/activity-planning.js'
+
+test('商品库按物理编码合并归档候选，编辑编码后仍保留同一实体', () => {
+  const enrolled = [{...products[0],omsCode:'P001',catalogOriginSku:'P000'}]
+  const history = [{omsCode:'p000'},{omsCode:' P001 '},{omsCode:'P002'},{omsCode:'p002'}]
+  const merged = mergedProducts(enrolled, history)
+  assert.equal(merged.length,2)
+  assert.equal(merged[0].product,enrolled[0])
+  assert.equal(merged[1].archive,history[2])
+  assert.equal(enrolled.length,1)
+})
+
+test('机制修订可独立恢复，确认单个活动的完整组件后方可投入计划', () => {
+  const offer = {id:'history-set',title:'测试组合',channel:'Store',price:'20',month:'2026-03',components:[
+    {name:'正装',sku:products[0].omsCode,role:'FG',qty:'1',period:'共用'},
+    {name:'赠品 A',sku:products[4].omsCode,role:'FOC',qty:1,period:'A'},
+    {name:'赠品 B',sku:'待匹配',role:'FOC',qty:2,period:'B',share:'50%'},
+  ]}
+  const revision = initialOfferRevision(offer)
+  assert.ok(prepareOffer(offer,revision,products).errors.length)
+  revision.components.forEach(c=>{c.selected=true})
+  const errors=prepareOffer(offer,revision,products).errors.join(' ')
+  assert.match(errors,/不同活动/)
+  assert.match(errors,/唯一 P 码/)
+  assert.match(errors,/分支占比/)
+  const revised=readBackup(JSON.stringify({...book,offerRevisions:{[offer.id]:revision}}))
+  assert.equal(revised.recipes.length,book.recipes.length)
+  assert.deepEqual(revised.offerRevisions[offer.id],JSON.parse(JSON.stringify(revision)))
+  revision.components[2].selected=false
+  const ready=prepareOffer(offer,revision,products)
+  assert.deepEqual(ready.errors,[])
+  assert.deepEqual(selectionIssues(ready.recipe,products),[])
+  assert.deepEqual(ready.recipe.lines.map(c=>c.sku),[products[0].id,products[4].id])
+  assert.throws(()=>readBackup(JSON.stringify({...book,offerRevisions:{bad:{}}})),/备份结构无效/)
+})
+
+test('渠道 MOB 使用唯一工作预算，已有半填场景不会回退旧目标', () => {
+  const legacy={mobByChannel:{Store:{Nov:{target:86,shares:{}}}}}
+  assert.deepEqual(allocationTarget(legacy,'Store','Nov'),{amount:86,legacy:true})
+  const select = entry => allocationTarget({...legacy,budgetByMonth:{Nov:{Store:entry}}},'Store','Nov')
+  assert.deepEqual(select({base:50}),{amount:null,legacy:false})
+  assert.deepEqual(select({base:0,extra:0}),{amount:0,legacy:false})
+  assert.deepEqual(select({base:70,extra:20}),{amount:90,legacy:false})
+})
+
+import { inspectSession, kolInventory, newKolSession, writeSession } from '../src/kol-workspace.js'
+import { updateActivity } from '../src/activity-planning.js'
+import { planCalendar } from '../src/workbench-1125.js'
+
+const kolRecipe={...recipe,id:'kol-test-recipe',name:'测试双件套',variants:[],shares:{},lines:[
+  {sku:'a',role:'FG',qty:1,group:''},{sku:'e',role:'FOC',qty:1,group:''}
+]}
+function kolFixture(){
+  const row=(id,scenario='base')=>({id,kind:'bundle',ref:kolRecipe.id,name:'普通行 '+id,scenario,inputNso:{Dec:2},qty:{}})
+  const base=initialBook({products,recipes:[kolRecipe]})
+  return publishPlan({...base,planningYear:2026,plans:{Store:[row('store')],Makeup:[row('makeup')],KOL:[row('base'),row('extra','extra')]},
+    budgetByMonth:{Dec:{KOL:{base:8,extra:2}}}},'2026-12-01T00:00:00Z')
+}
+function kolEvent(id,creator,date,sales,stock) {
+  const s=newKolSession(date)
+  return {...s,id,creator,status:'已确认',salesTarget:sales,stockTarget:stock,
+    allocations:[{...s.allocations[0],ref:kolRecipe.id,value:100}]}
+}
+test('KOL 场次按合作目标占预算，备货独立计件，替换同场景活动和月机制且撤回可恢复',()=>{
+  let b=kolFixture()
+  const wave={id:'w',name:'波段',channel:'KOL',scenario:'base',target:2,start:'2026-12-20',end:'2026-12-20',
+    allocations:[{id:'a',kind:'bundle',ref:kolRecipe.id,mode:'mob',value:100}]}
+  b=updateActivity(b,{id:'old',name:'旧活动',start:wave.start,end:wave.end,waves:[wave]},'publish',undefined,2026)
+  const projection=book=>projections(book,null,{baseYear:2026,year:2026})
+  const original=projection(b).blocks.Dec
+  const same=original.filter(x=>x.channel!=='KOL'||x.scenario==='extra')
+  const draft=kolEvent('live1','示例达人','2026-12-10',2,2.205)
+  const fgKey=keyedRecipeLines(kolRecipe)[0].key,giftKey=keyedRecipeLines(kolRecipe)[1].key
+  draft.allocations[0].componentQty={[fgKey]:2,[giftKey]:3}
+  const next=writeSession(b,draft,'publish',2026)
+  const calendar=projection(next)
+  assert.deepEqual(calendar.errors,[])
+  const session=calendar.blocks.Dec.find(b=>b.kolSessionId)
+  assert.equal(session.nso,2000)
+  assert.equal(session.stockValue,2205)
+  assert.equal(session.n,111)
+  assert.equal(session.lines[0].demand,222)
+  assert.equal(session.lines[0].salesRevenue,2000)
+  assert.equal(session.lines[1].demand,333)
+  assert.deepEqual(kolRecipe.lines.map(l=>l.qty),[1,1])
+  assert.deepEqual(calendar.blocks.Dec.filter(x=>x.channel!=='KOL'||x.scenario==='extra').map(b=>[b.id,b.n,b.nso]),same.map(b=>[b.id,b.n,b.nso]))
+  assert.equal(calendar.blocks.Dec.filter(b=>b.channel==='KOL' && b.scenario==='base').length,1)
+  const group=calendar.kolGroups.Dec[0]
+  assert.deepEqual([group.budget,group.reserved,group.remaining],[8,2,6])
+  const second=kolEvent('live2','乙','2026-12-10',6.01,1)
+  assert.throws(()=>writeSession(next,second,'publish',2026),/超过月预算/)
+  const changed={...draft,stockTarget:1.8,actualSales:2.4,allocations:[{...draft.allocations[0],preparedSets:111,soldSets:100}]}
+  const saved=writeSession(next,changed,'draft',2026)
+  assert.equal(projection(saved).blocks.Dec.find(b=>b.kolSessionId).stockValue,2205)
+  const updated=writeSession(saved,changed,'publish',2026)
+  assert.equal(updated.kolSessions[0].published.blocks[0].n,90)
+  assert.deepEqual(readBackup(JSON.stringify(updated)).kolSessions,updated.kolSessions)
+  const reverted=writeSession(updated,changed,'withdraw',2026)
+  assert.deepEqual(projection(reverted).blocks.Dec,original)
+})
+test('达人库存同P码全池扣一次，日期窗前场次占用、同日已播和达人筛选能分别核对',()=>{
+  let b=kolFixture()
+  for (const [i,day,qty,status] of [[0,'09',10,'已播'],[1,'10',5,'已播'],[2,'11',18,'已确认'],[3,'12',12,'已确认']]) {
+    const event={...kolEvent('s'+i,i%2?'达人乙':'达人甲','2026-12-'+day,0.1,qty*0.02),status}
+    b=writeSession(b,event,'publish',2026)
+  }
+  const sku=products[0].omsCode
+  b={...b,kolStockByDate:{'2026-12-10':{[sku]:{allocated:40,used:15}}}}
+  const rows=(from,to,creator,date='2026-12-10')=>kolInventory(b,from,to,creator,date).find(r=>r.sku===sku)
+  const row=rows('2026-12-09','2026-12-13','达人甲')
+  assert.deepEqual([row.demand,row.creatorDemand,row.remainingDemand,row.balance,row.gap],[45,28,30,25,5])
+  const later=rows('2026-12-12','2026-12-13','达人乙')
+  assert.deepEqual([later.priorReserved,later.demand,later.remainingDemand,later.gap],[18,12,12,5])
+  assert.equal(rows('2026-12-09','2026-12-13','','2026-12-08').gap,null)
+  assert.equal(kolInventory(b,'2026-12-09','2026-12-13','','2026-12-10').find(r=>r.sku===products[4].omsCode).balance,null)
+  assert.deepEqual(readBackup(JSON.stringify(b)).kolStockByDate,b.kolStockByDate)
+})
+test('KOL 草稿与实际保留缺值，额外备货、合作零销售、机制金额与比例均独立校验',()=>{
+  const b=kolFixture(), s=kolEvent('s','甲','2026-12-10',2,3)
+  s.allocations=[{...s.allocations[0],id:'a',mode:'amount',value:1.5},{...s.allocations[0],id:'b',value:25}]
+  const preview=inspectSession(b,s)
+  assert.deepEqual(preview.errors,[])
+  assert.deepEqual(preview.rows.map(r=>[r.salesAmount,r.stockAmount,r.sets]),[[1.5,2.25,113],[0.5,0.75,38]])
+  const saved=writeSession(b,s,'draft',2026)
+  assert.equal(saved.kolSessions[0].actualSales,null)
+  assert.equal(saved.kolSessions[0].allocations[0].soldSets,null)
+  assert.equal(planCalendar(saved,{year:2026,baseYear:2026}).blocks.Dec.some(b=>b.kolSessionId),false)
+  assert.throws(()=>writeSession(b,{...s,allocations:[{...s.allocations[0],preparedSets:1,soldSets:2}]},'draft',2026),/超过实备/)
+  assert.throws(()=>writeSession(b,{...s,allocations:[s.allocations[0]]},'publish',2026),/100%/)
+})
+
+test('KOL 每个场次同一P码同用途汇总取整后交付，两场各0.4件备2件，合作金额保持原值',()=>{
+  const fractional={...kolRecipe,variants:[{id:'first',name:'甲',share:40},{id:'other',name:'乙',share:60}],
+    lines:[{sku:'a',role:'FG',qty:1,group:''},{sku:'e',role:'FOC',qty:1,group:'first'}]}
+  let source={...kolFixture(),recipes:[fractional]}
+  const create=id=>kolEvent(id,'达人'+id,'2026-12-10',0.031,0.02)
+  for (const id of ['one','two']) source=writeSession(source,create(id),'publish',2026)
+  const projected=projections(source,null,{year:2026,baseYear:2026})
+  const sessions=projected.blocks.Dec.filter(b=>b.kolSessionId)
+  assert.deepEqual(sessions.map(b=>b.lines.find(l=>l.role==='FOC').demand),[1,1])
+  assert.deepEqual(sessions.map(b=>b.nso),[31,31])
+  assert.deepEqual(sessions.map(b=>b.lines.find(l=>l.role==='FG').salesRevenue),[31,31])
+  assert.ok(sessions.every(b=>Math.abs(b.lines.find(l=>l.role==='FOC').salesDemand-.62)<1e-10))
+  const sku=products[4].omsCode
+  assert.equal(kolInventory(source,'2026-12-10','2026-12-10','','2026-12-10').find(r=>r.sku===sku).demand,2)
+  assert.equal(procurementRows(sessions,{},'').find(r=>r.sku===sku).kolBase,2)
+  const multi=create('duplicate')
+  multi.allocations=[{...multi.allocations[0],id:'A',value:50},{...multi.allocations[0],id:'B',value:50}]
+  const sameSession=inspectSession(source,multi)
+  assert.deepEqual(sameSession.errors,[])
+  assert.deepEqual(sameSession.blocks.map(b=>b.lines.find(l=>l.role==='FOC').demand),[1,0])
+  assert.equal(sameSession.blocks.reduce((sum,b)=>sum+b.nso,0),31)
 })

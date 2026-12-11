@@ -1,0 +1,58 @@
+.wb1125 .archive-page { min-width: 0; display: grid; gap: 14px; }
+.wb1125 .archive-filters,
+.wb1125 .archive-launch {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.wb1125 .archive-launch { margin-bottom: 12px; }
+.wb1125 .archive-filters label, .wb1125 .archive-launch label {
+  display: grid; gap: 4px; max-width: 100%; min-width: 0; font-size: 12px; color: var(--muted);
+}
+.wb1125 .archive-filters select, .wb1125 .archive-launch select {
+  width: 100%; max-width: min(100%, 480px); font-size: 14px; color: var(--text);
+}
+.wb1125 .archive-book { flex: 1 1 230px; }
+.wb1125 .archive-filters > span, .wb1125 .archive-note,
+.wb1125 .archive-forecast small { color: var(--muted); font-size: 12px; }
+.wb1125 .archive-note, .wb1125 .archive-forecast { margin: 0; }
+.wb1125 .archive-table table { font-variant-numeric: tabular-nums; min-width: 990px; width: 100%; }
+.wb1125 .archive-table td { text-align: right; }
+.wb1125 .archive-table :is(th,td) { padding: 6px 8px; }
+.wb1125 .archive-table tr > :first-child { position: sticky; left: 0; z-index: 1; max-width: 240px; min-width: 9em; white-space: normal; }
+.wb1125 .archive-table thead tr > :first-child { z-index: 3; }
+.wb1125 .archive-table tr > :last-child { border-left: 1px solid var(--strong); font-weight: 650; }
+.wb1125 .archive-table th button { text-align: left; width: 100%; white-space: normal; padding: 2px 0; }
+.wb1125 .archive-table small { display: block; }
+.wb1125 .archive-table thead small { color: var(--letter); font-weight: 400; font-size: 10px; }
+.wb1125 .archive-candidates { margin: 0 0 12px; padding: 11px 14px; background: var(--paper); border: 1px solid var(--line); }
+.wb1125 .archive-candidates summary { font-weight: 600; cursor: pointer; }
+.wb1125 .archive-candidates summary small { margin-left: 6px; }
+.wb1125 .archive-candidates small, .wb1125 .archive-candidate-tools span { font-size: 12px; color: var(--muted); font-weight: 400; }
+.wb1125 .archive-candidate-tools, .wb1125 .archive-candidates li, .wb1125 .archive-candidate-actions {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.wb1125 .archive-candidate-tools { margin: 12px 0 6px; }
+.wb1125 .archive-candidate-tools input { width: min(100%, 260px); }
+.wb1125 .archive-candidates ul { margin: 0; padding: 0; list-style: none; }
+.wb1125 .archive-candidates li { justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); }
+.wb1125 .archive-candidates li small { display: block; }
+
+.wb1125 .comparison-panel { min-width:0; padding-bottom:12px; }
+.wb1125 .comparison-panel .archive-filters { border:0; border-bottom:1px solid var(--line); }
+.wb1125 .comparison-version { flex:1 1 280px; }
+.wb1125 .comparison-note { padding:8px 14px; line-height:1.7; }
+.wb1125 .comparison-table table { min-width:850px; width:100%; font-variant-numeric:tabular-nums; }
+.wb1125 .comparison-table :is(th,td) { padding:9px 12px; text-align:center; border-bottom:1px solid var(--line); vertical-align:middle; }
+.wb1125 .comparison-table tr>:first-child { text-align:left; min-width:190px; position:sticky; left:0; z-index:1; background:var(--paper); }
+.wb1125 .comparison-table thead tr>:first-child { background:var(--forest); z-index:2; }
+.wb1125 .comparison-table tbody .comparison-text { text-align:left; max-width:280px; white-space:normal; }
+.wb1125 .comparison-table small { display:block; margin-top:3px; color:var(--muted); font-size:11px; font-weight:400; }
+.wb1125 .comparison-table [data-changed] td { background:color-mix(in srgb,var(--accent) 5%,transparent); }
+.wb1125 .comparison-source { font-size:11px; color:var(--accent-ink); text-decoration:underline dotted; }
+.wb1125 .comparison-prices { display:flex; flex-wrap:wrap; gap:12px 24px; padding:12px 14px; font-size:13px; }
+.wb1125 .comparison-prices button { margin-left:6px; text-decoration:underline dotted; }

@@ -5,6 +5,8 @@ import {
   deliveryModel,
   layouts,
   sheetTotals,
+  sheetDisplayTotals,
+  sheetDisplayValue,
   sheetValue,
 } from '../src/delivery-model.js'
 
@@ -55,6 +57,10 @@ test('source duplicates repeat the SUMIFS value while FY totals count plan deman
   }
   assert.equal(sheetTotals(spec, sheet)[col('J').i], 7.5)
   assert.equal(sheet.total, 7.5)
+  assert.equal(sheetDisplayValue(col('R'),sheet.rows[0]),8)
+  assert.equal(sheetDisplayValue(col('S'),sheet.rows[0]),0)
+  assert.equal(sheetDisplayValue(col('T'),sheet.rows[0]),null)
+  assert.equal(sheetDisplayTotals(spec,sheet)[col('J').i],8)
 })
 test('unknown prices and unmatched rows cannot manufacture revenue or component demand', () => {
   const item = {

@@ -11,10 +11,13 @@ import {
 import { Dialog } from './controls'
 import { Field, RecipeReadDetails } from './WorkbenchEditors'
 import { MonthlyShareEntry, sharePair } from './MonthlyShareEntry'
+import { recipePreCoupon, percentOf } from './pre-coupon'
+import { PreCoupon } from './PreCoupon'
 import { RecipeComponents } from './RecipeComponents'
 
 function Composer({
   recipe: r,
+  valuationMonth,
   edits,
   entry,
   change,
@@ -195,7 +198,7 @@ function Composer({
         <Field
           label="机制 Channel"
           value={r.channel}
-          options={['Store', 'KOL', '通用']}
+          options={['Store', 'Makeup', 'KOL', '通用']}
           change={(channel) => update({ channel })}
         />
         <Field
@@ -330,6 +333,8 @@ function Composer({
       <form className="wb-recipe-fields recipe-composer" onSubmit={submit}>
         <div className="recipe-edit-body">
           {settings}
+          <PreCoupon value={recipePreCoupon(r, products, valuationMonth, {}, monthValues(valuationMonth))}
+            label={(months.indexOf(valuationMonth) + 1) + ' 月 · 每套'} />
           {versions && percentages}
           <RecipeComponents
             recipe={r}
@@ -390,6 +395,8 @@ function Composer({
 }
 
 export function WorkbenchRecipes({
+  directory,
+  valuationMonth = 'Jan', setValuationMonth,
   book,
   channel,
   selected,
@@ -467,7 +474,11 @@ export function WorkbenchRecipes({
   return (
     <div className="recipe-page recipe-workspace">
       <div className="recipe-stack">
-        <div className="recipe-switchbar">
+        {!directory && <div className="recipe-switchbar">
+          {setValuationMonth && <label>计价月份
+            <select aria-label="计价月份" value={valuationMonth} onChange={e => setValuationMonth(e.target.value)}>
+              {months.map((m, i) => <option key={m} value={m}>{i + 1} 月</option>)}
+            </select></label>}
           <label>
             筛选{' '}
             <input
@@ -482,7 +493,7 @@ export function WorkbenchRecipes({
             <Plus size={16} />
             {fresh.length ? '继续新增机制' : '新增机制'}
           </button>
-        </div>
+        </div>}
         {active && (
           <Dialog
             side
@@ -510,7 +521,7 @@ export function WorkbenchRecipes({
             onClose={view === 'delete' ? () => setView('edit') : closeCard}
           >
             {view === 'read' ? (
-              <RecipeReadDetails recipe={active} products={book.products} />
+              <RecipeReadDetails valuationMonth={valuationMonth} recipe={active} products={book.products} />
             ) : view === 'delete' ? (
               <div className="wb-editor">
                 <p>删除「{active.name}」？删除会立即写入本机工作区。</p>
@@ -535,7 +546,7 @@ export function WorkbenchRecipes({
                 </div>
               </div>
             ) : (
-              <Composer
+              <Composer valuationMonth={valuationMonth}
                 key={active.id}
                 recipe={draft?.recipe || active}
                 edits={draft?.edits || {}}
@@ -578,7 +589,7 @@ export function WorkbenchRecipes({
             )}
           </Dialog>
         )}
-        <div
+        {directory ? directory({list,create,open:openCard}) : <div
           className="wb-scroll recipe-directory"
           tabIndex={0}
           aria-label="机制目录"
@@ -586,7 +597,7 @@ export function WorkbenchRecipes({
           <table>
             <thead>
               <tr>
-                {['机制名称', '渠道', 'RSP（元/套）', '组件数', '规格'].map(
+                {['机制名称', '渠道', 'RSP（元/套）', '券前折扣', '券前 Off%', '组件数', '规格'].map(
                   (t) => (
                     <th key={t}>{t}</th>
                   ),
@@ -601,8 +612,9 @@ export function WorkbenchRecipes({
                     .toLowerCase()
                     .includes(query.trim().toLowerCase()),
                 )
-                .map((r) => (
-                  <tr
+                .map((r) => {
+                  const pricing = recipePreCoupon(r, book.products, valuationMonth)
+                  return <tr
                     key={r.id}
                     tabIndex={0}
                     data-recipe-id={r.id}
@@ -622,10 +634,11 @@ export function WorkbenchRecipes({
                     </th>
                     <td>{r.channel}</td>
                     <td>{r.rsp ?? ''}</td>
+                    <td>{percentOf(pricing.discount)}</td><td>{percentOf(pricing.off)}</td>
                     <td>{r.lines.length}</td>
                     <td>{r.variants.map((v) => v.name).join(' / ')}</td>
                   </tr>
-                ))}
+                })}
             </tbody>
           </table>
           {!list.length && <p className="catalog-empty">暂无机制</p>}
@@ -641,7 +654,7 @@ export function WorkbenchRecipes({
                 <button onClick={() => setQuery('')}>清除筛选</button>
               </p>
             )}
-        </div>
+        </div>}
       </div>
     </div>
   )
